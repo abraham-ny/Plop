@@ -1,0 +1,49 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[animation]
+
+compatibility/default_parent_skeleton_in_mesh_instance_3d=true
+
+[application]
+
+config/name="Plop"
+config/description="A minimalist physics marble maze."
+config/version="0.1.0"
+run/main_scene="res://scenes/bootstrap/bootstrap.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+
+[autoload]
+
+SaveManager="*res://scripts/persistence/save_manager.gd"
+Prefs="*res://scripts/core/prefs.gd"
+AudioManager="*res://scripts/audio/audio_manager.gd"
+GraphicsManager="*res://scripts/core/graphics_manager.gd"
+InputManager="*res://scripts/input/input_manager.gd"
+Game="*res://scripts/core/game.gd"
+ApiClient="*res://scripts/networking/api_client.gd"
+UpdateManager="*res://scripts/updates/update_manager.gd"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[physics]
+
+common/physics_ticks_per_second=120
+common/physics_interpolation=true
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=2
+environment/defaults/default_clear_color=Color(0.16, 0.16, 0.17, 1)

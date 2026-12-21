@@ -1,0 +1,12 @@
+{
+  "marbles": [
+    {"id": "clear", "name": "Clear Glass", "price": 0, "params": {"pattern_mode": 0, "base_color": "#e8f4ff", "transparency": 1.0, "tint_strength": 0.15}},
+    {"id": "amber", "name": "Amber Glass", "price": 0, "params": {"pattern_mode": 0, "base_color": "#e0922c", "transparency": 1.0, "tint_strength": 0.9}},
+    {"id": "cobalt", "name": "Cobalt Swirl", "price": 150, "params": {"pattern_mode": 1, "base_color": "#f2f4ff", "secondary_color": "#1f4fd8", "pattern_scale": 1.0, "transparency": 0.8}},
+    {"id": "emerald", "name": "Emerald Glass", "price": 150, "params": {"pattern_mode": 0, "base_color": "#2fbf7a", "transparency": 1.0, "tint_strength": 0.95}},
+    {"id": "galaxy", "name": "Galaxy", "price": 600, "params": {"pattern_mode": 2, "base_color": "#140a3c", "secondary_color": "#5a3cd8", "pattern_scale": 1.0, "glow": 0.15, "transparency": 0.3}},
+    {"id": "opal", "name": "Iridescent Opal", "price": 750, "params": {"pattern_mode": 3, "base_color": "#ffffff", "transparency": 0.7, "tint_strength": 0.1}},
+    {"id": "chrome", "name": "Chrome", "price": 900, "params": {"pattern_mode": 4, "base_color": "#d9dde2", "roughness": 0.04}},
+    {"id": "crystal", "name": "Crystal", "price": 1200, "params": {"pattern_mode": 5, "base_color": "#f4fbff", "dispersion": 0.45, "refraction": 0.12, "transparency": 1.0, "tint_strength": 0.1}}
+  ]
+}

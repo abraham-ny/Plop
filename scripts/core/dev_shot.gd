@@ -1,0 +1,16 @@
+extends Node
+## Developer helper: waits N frames, optionally injects a tilt, saves a screenshot and quits.
+var path := ""
+var frames := 90
+var tilt: Variant = null
+var _i := 0
+
+func _process(_d: float) -> void:
+	_i += 1
+	if tilt != null and _i == 20:
+		InputManager.override_target = tilt
+	if _i >= frames:
+		var img := get_tree().root.get_viewport().get_texture().get_image()
+		img.save_png(path)
+		print("saved ", path, " ", img.get_size())
+		get_tree().quit()

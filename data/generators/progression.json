@@ -1,0 +1,9 @@
+{
+  "stages": [
+    {"max_level": 5, "name": "Introduction", "carved": 0.9, "algorithms": ["recursive_backtracker"]},
+    {"max_level": 15, "name": "Early", "carved": 0.7, "algorithms": ["recursive_backtracker", "growing_tree"]},
+    {"max_level": 40, "name": "Intermediate", "carved": 0.5, "algorithms": ["recursive_backtracker", "growing_tree", "randomized_prim", "kruskal"]},
+    {"max_level": 80, "name": "Advanced", "carved": 0.35, "algorithms": ["growing_tree", "randomized_prim", "kruskal", "recursive_division"]},
+    {"max_level": 99999999, "name": "Expert", "carved": 0.25, "algorithms": ["growing_tree", "randomized_prim", "kruskal", "recursive_division"]}
+  ]
+}

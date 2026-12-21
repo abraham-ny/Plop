@@ -1,0 +1,9 @@
+{
+  "woods": [
+    {"id": "oak", "name": "Classic Oak", "price": 0, "params": {"color_light": "#bf9462", "color_dark": "#7d522b", "ring_scale": 9.0, "ring_distortion": 0.9, "base_roughness": 0.6, "clearcoat_amount": 0.0}},
+    {"id": "walnut", "name": "Dark Walnut", "price": 400, "params": {"color_light": "#6b4630", "color_dark": "#2e1b10", "ring_scale": 7.5, "ring_distortion": 1.2, "base_roughness": 0.5, "clearcoat_amount": 0.2}},
+    {"id": "maple", "name": "Light Maple", "price": 300, "params": {"color_light": "#e6cfa4", "color_dark": "#b98f5a", "ring_scale": 11.0, "ring_distortion": 0.5, "base_roughness": 0.55, "clearcoat_amount": 0.1}},
+    {"id": "aged", "name": "Aged Timber", "price": 500, "params": {"color_light": "#8f7a5e", "color_dark": "#3f3426", "ring_scale": 6.0, "ring_distortion": 1.6, "base_roughness": 0.82, "pore_strength": 0.45, "clearcoat_amount": 0.0}},
+    {"id": "mahogany", "name": "Polished Mahogany", "price": 900, "params": {"color_light": "#8a3a22", "color_dark": "#3a130b", "ring_scale": 8.0, "ring_distortion": 0.8, "base_roughness": 0.32, "clearcoat_amount": 0.8, "clearcoat_roughness": 0.08}}
+  ]
+}
