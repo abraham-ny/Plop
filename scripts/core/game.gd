@@ -32,7 +32,15 @@ func go_home() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file(SCENE_HOME)
 
+## True once the player has a campaign career worth continuing.
+func has_career() -> bool:
+	var prog: Dictionary = SaveManager.data["progress"]
+	return bool(prog.get("started", false)) or int(prog["level"]) > 1 or not (prog["records"] as Dictionary).is_empty()
+
 func play(spec: Dictionary) -> void:
+	if spec.get("mode", "") == "campaign" and not bool(SaveManager.data["progress"].get("started", false)):
+		SaveManager.data["progress"]["started"] = true
+		SaveManager.save_soon()
 	pending = spec
 	get_tree().paused = false
 	get_tree().change_scene_to_file(SCENE_GAMEPLAY)
@@ -56,7 +64,8 @@ func play_campaign() -> void:
 	var lvl := campaign_level()
 	play({"mode": "campaign", "level": lvl, "config": campaign_config(lvl), "label": "Level %d" % lvl})
 
-func start_afresh() -> void:
+## Overwrites campaign progress (coins and cosmetics are kept). Callers must warn the player first.
+func new_game() -> void:
 	SaveManager.reset_campaign()
 	SaveManager.data["profile"]["campaign_seed"] = int(Crypto.new().generate_random_bytes(4).decode_u32(0))
 	play_campaign()

@@ -5,7 +5,7 @@ render_mode blend_mix, depth_draw_always, cull_back, diffuse_lambert, specular_s
 
 uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform int pattern_mode = 0;
-uniform vec4 base_color : source_color = vec4(0.85, 0.95, 1.0, 1.0);
+uniform vec4 base_color : source_color = vec4(0.56, 0.82, 0.65, 1.0);
 uniform vec4 secondary_color : source_color = vec4(0.2, 0.5, 0.9, 1.0);
 uniform float pattern_scale = 2.0;
 uniform float pattern_rotation = 0.0;
@@ -15,7 +15,7 @@ uniform float glow = 0.0;
 uniform float refraction = 0.07;
 uniform float dispersion = 0.0;
 uniform float fresnel_power = 3.0;
-uniform float tint_strength = 0.5;
+uniform float tint_strength = 0.7;
 
 varying vec3 opos;
 
@@ -68,7 +68,9 @@ void fragment() {
 	float disp = dispersion;
 	float rough = roughness;
 
-	if (pattern_mode == 1) { // swirl
+	if (pattern_mode == 0) { // clear / tinted glass: a faint body colour so the tint survives any backdrop
+		inner_amt = 0.28 * tint_strength;
+	} else if (pattern_mode == 1) { // swirl
 		float ang = p.y * 0.55;
 		vec3 q = vec3(cos(ang) * p.x - sin(ang) * p.z, p.y, sin(ang) * p.x + cos(ang) * p.z);
 		float bands = sin(q.x * 0.9 + fbm(q * 0.35) * 5.0);

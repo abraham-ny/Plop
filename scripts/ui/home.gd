@@ -84,15 +84,18 @@ func _build_nav() -> void:
 	v.add_theme_constant_override("separation", 2)
 	pc.add_child(v)
 	v.add_child(UiKit.label("Plop", 46))
-	v.add_child(UiKit.label("Level %d  ·  %d completed" % [Game.campaign_level(), int(SaveManager.data["progress"]["completed"])], 15, UiKit.DIM))
+	if Game.has_career():
+		v.add_child(UiKit.label("Level %d  ·  %d completed" % [Game.campaign_level(), int(SaveManager.data["progress"]["completed"])], 15, UiKit.DIM))
 	coin_label = UiKit.label("%d coins" % int(SaveManager.data["coins"]), 15, UiKit.ACCENT)
 	v.add_child(coin_label)
 	var sp := Control.new()
 	sp.custom_minimum_size.y = 26
 	v.add_child(sp)
-	var items := [
-		["Continue", Game.play_campaign],
-		["Start afresh", _confirm_afresh],
+	var items := []
+	if Game.has_career():
+		items.append(["Continue", Game.play_campaign])
+	items.append_array([
+		["New Game", _new_game],
 		["Daily challenge", _daily],
 		["Level collections", _levels],
 		["Marble collection", _marbles],
@@ -101,7 +104,7 @@ func _build_nav() -> void:
 		["Leaderboards", _leaderboards],
 		["Achievements", _achievements],
 		["Settings", func(): SettingsPanel.open(self)],
-	]
+	])
 	for it in items:
 		v.add_child(UiKit.flat_button(it[0], it[1]))
 	var fill := Control.new()
@@ -147,10 +150,21 @@ func _scroll(v: VBoxContainer) -> VBoxContainer:
 	s.add_child(inner)
 	return inner
 
-func _confirm_afresh() -> void:
-	var v := _open_panel("Start afresh?")
-	v.add_child(UiKit.label("This resets your campaign progress to level 1. Coins and cosmetics are kept.", 17, UiKit.DIM))
-	v.add_child(UiKit.button("Yes, start afresh", Game.start_afresh))
+func _new_game() -> void:
+	if not Game.has_career():
+		Game.new_game()  # nothing to lose: start straight away
+		return
+	var prog: Dictionary = SaveManager.data["progress"]
+	var v := _open_panel("Start a new game?")
+	v.add_child(UiKit.label("This will overwrite your existing progress and you will lose it:", 17))
+	v.add_child(UiKit.label("Level %d  ·  %d levels completed  ·  %d best times" % [int(prog["level"]), int(prog["completed"]), (prog["records"] as Dictionary).size()], 17, UiKit.ACCENT))
+	v.add_child(UiKit.label("This cannot be undone. Your coins and unlocked marbles and boards are kept.", 15, UiKit.DIM))
+	var row := HBoxContainer.new()
+	row.add_child(UiKit.button("Cancel", func():
+		content.queue_free()
+		content = null))
+	row.add_child(UiKit.button("Overwrite and start new game", Game.new_game))
+	v.add_child(row)
 
 func _levels() -> void:
 	var v := _open_panel("Level collections")
@@ -381,7 +395,10 @@ func _build_notice() -> void:
 	var v := VBoxContainer.new()
 	pc.add_child(v)
 	v.add_child(UiKit.label("Playing offline", 17))
-	v.add_child(UiKit.label("Connecting adds leaderboards, daily challenges, maze packs, sync and events.", 14, UiKit.DIM))
+	var blurb := UiKit.label("Connecting adds leaderboards, daily challenges, maze packs, sync and events.", 14, UiKit.DIM)
+	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	blurb.custom_minimum_size.x = 380
+	v.add_child(blurb)
 	v.add_child(UiKit.button("Dismiss", func():
 		SaveManager.data["sync"]["offline_notice_dismissed"] = true
 		SaveManager.save_soon()

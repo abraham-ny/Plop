@@ -23,7 +23,7 @@ static func default_data() -> Dictionary:
 		"schema": SCHEMA_VERSION,
 		"profile": {"player_id": "p_" + _random_id(), "display_name": "Player",
 			"created": int(Time.get_unix_time_from_system()), "campaign_seed": int(Crypto.new().generate_random_bytes(4).decode_u32(0)), "token": ""},
-		"progress": {"level": 1, "recent_types": [], "records": {}, "completed": 0, "total_falls": 0, "total_time_ms": 0},
+		"progress": {"started": false, "level": 1, "recent_types": [], "records": {}, "completed": 0, "total_falls": 0, "total_time_ms": 0},
 		"coins": 100,
 		"revive_tokens": 1,
 		"inventory": {"marbles": ["clear", "amber"], "woods": ["oak"]},

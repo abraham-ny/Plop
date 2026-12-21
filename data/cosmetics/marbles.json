@@ -1,6 +1,6 @@
 {
   "marbles": [
-    {"id": "clear", "name": "Clear Glass", "price": 0, "params": {"pattern_mode": 0, "base_color": "#e8f4ff", "transparency": 1.0, "tint_strength": 0.15}},
+    {"id": "clear", "name": "Green Glass", "price": 0, "params": {"pattern_mode": 0, "base_color": "#4fc785", "transparency": 1.0, "tint_strength": 0.85, "glow": 0.08}},
     {"id": "amber", "name": "Amber Glass", "price": 0, "params": {"pattern_mode": 0, "base_color": "#e0922c", "transparency": 1.0, "tint_strength": 0.9}},
     {"id": "cobalt", "name": "Cobalt Swirl", "price": 150, "params": {"pattern_mode": 1, "base_color": "#f2f4ff", "secondary_color": "#1f4fd8", "pattern_scale": 1.0, "transparency": 0.8}},
     {"id": "emerald", "name": "Emerald Glass", "price": 150, "params": {"pattern_mode": 0, "base_color": "#2fbf7a", "transparency": 1.0, "tint_strength": 0.95}},
