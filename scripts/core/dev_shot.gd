@@ -12,5 +12,5 @@ func _process(_d: float) -> void:
 	if _i >= frames:
 		var img := get_tree().root.get_viewport().get_texture().get_image()
 		img.save_png(path)
-		print("saved ", path, " ", img.get_size())
+		print("saved ", path, " ", img.get_size(), " window ", DisplayServer.window_get_size(), " screen ", DisplayServer.screen_get_usable_rect().size)
 		get_tree().quit()

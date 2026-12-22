@@ -45,7 +45,7 @@ const TABS := {
 		["audio/ambient", "Ambient", "range", 0.0, 1.0, 0.05],
 	],
 	"Gameplay": [
-		["gameplay/marble_key_accel", "Marble key acceleration", "range", 1.0, 8.0, 0.1],
+		["gameplay/marble_key_accel", "Marble key acceleration", "range", 1.0, 10.0, 0.1],
 		["gameplay/board_weight", "Board weight", "range", 0.8, 3.0, 0.05],
 		["gameplay/tilt_acceleration", "Tilt response", "range", 30.0, 160.0, 1.0],
 		["gameplay/angular_damping", "Angular damping", "range", 0.4, 1.3, 0.05],

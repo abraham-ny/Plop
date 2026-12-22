@@ -37,6 +37,7 @@ func _run() -> void:
 	await test_physics_edge_fall()
 	await test_physics_hole_fall()
 	await test_physics_marble_keys()
+	await test_physics_slippery()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -423,3 +424,23 @@ func test_physics_marble_keys() -> void:
 	check(stopped, "opposite key brings the marble to a (near) stop")
 	check(board.to_local(marble.global_position).y > -0.1, "marble stayed on the board")
 	await _cleanup(w)
+
+func _coast_ratio(slippery: bool) -> float:
+	var w := _world(_corridor_maze("carved"))
+	var marble: Marble = w["marble"]
+	marble.set_slippery(slippery)
+	await _frames(90)
+	for i in 60:
+		marble.apply_key_push(Vector2(1, 0), 4.0)
+		await physics_frame
+	var v0 := marble.linear_velocity.x
+	await _frames(90)  # 0.75 s of coasting
+	var r := marble.linear_velocity.x / maxf(v0, 0.001)
+	await _cleanup(w)
+	return r
+
+func test_physics_slippery() -> void:
+	suite("physics_slippery")
+	var normal := await _coast_ratio(false)
+	var slip := await _coast_ratio(true)
+	check(slip > normal + 0.05, "slippery marble keeps more speed (%.2f vs %.2f)" % [slip, normal])

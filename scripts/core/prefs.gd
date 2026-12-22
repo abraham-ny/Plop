@@ -18,7 +18,7 @@ const DEFAULTS := {
 	"audio/master": 0.8, "audio/effects": 1.0, "audio/ui": 0.7, "audio/ambient": 0.6, "audio/music": 0.0,
 	"gameplay/max_tilt": 14.0, "gameplay/board_weight": 1.6, "gameplay/tilt_acceleration": 75.0,
 	"gameplay/angular_damping": 0.85, "gameplay/max_angular_velocity": 55.0, "gameplay/return_to_neutral": 0.0,
-	"gameplay/marble_key_accel": 3.0, "gameplay/show_timer": true, "gameplay/assist_hint": false,
+	"gameplay/marble_key_accel": 4.0, "gameplay/show_timer": true, "gameplay/assist_hint": false,
 	"accessibility/high_contrast": false, "accessibility/reduce_motion": false, "accessibility/large_ui": false,
 	"privacy/telemetry": false,
 	"online/enabled": true, "online/updates": true,

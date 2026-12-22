@@ -32,6 +32,8 @@ func _ready() -> void:
 	loader.finish()
 	if "--open=free" in OS.get_cmdline_user_args():  # dev flag for screenshots
 		_free_play()
+	if "--open=exit" in OS.get_cmdline_user_args():
+		_confirm_exit()
 
 func _build_background() -> void:
 	var svc := SubViewportContainer.new()
@@ -116,16 +118,71 @@ func _build_nav() -> void:
 		["Shop", _shop],
 		["Leaderboards", _leaderboards],
 		["Achievements", _achievements],
-		["Settings", func(): SettingsPanel.open(self)],
+		["Settings", func(): settings_root = SettingsPanel.open(self)],
 	])
+	# The menu scrolls if the window is short, so the footer (Exit) can never be pushed off screen.
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 2)
+	scroll.add_child(list)
 	for it in items:
-		v.add_child(UiKit.flat_button(it[0], it[1]))
-	var fill := Control.new()
-	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(fill)
+		list.add_child(UiKit.flat_button(it[0], it[1]))
 	v.add_child(UiKit.label("v" + Game.VERSION, 13, UiKit.DIM))
 	if OS.has_feature("editor") or OS.is_debug_build():
 		v.add_child(UiKit.flat_button("Maze debugger", func(): get_tree().change_scene_to_file(Game.SCENE_DEBUGGER)))
+	if not OS.has_feature("mobile") and not OS.has_feature("web"):
+		v.add_child(UiKit.flat_button("Exit", _confirm_exit))
+
+# --- exit confirmation ---------------------------------------------------------------------------
+
+var settings_root: Control = null
+var exit_overlay: Control = null
+
+func _confirm_exit() -> void:
+	if exit_overlay != null and is_instance_valid(exit_overlay):
+		return
+	var pc := PanelContainer.new()
+	pc.custom_minimum_size = Vector2(380, 0)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	pc.add_child(v)
+	v.add_child(UiKit.label("Exit Plop?", 28))
+	v.add_child(UiKit.label("Your progress is saved automatically.", 16, UiKit.DIM))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var cancel := UiKit.button("Cancel", _close_exit, 150)
+	var quit_btn := UiKit.button("Exit", func():
+		SaveManager.save_now()
+		get_tree().quit(), 150)
+	row.add_child(cancel)
+	row.add_child(quit_btn)
+	v.add_child(row)
+	exit_overlay = UiKit.center_overlay(self, pc, 0.6)
+
+func _close_exit() -> void:
+	if exit_overlay != null and is_instance_valid(exit_overlay):
+		exit_overlay.queue_free()
+	exit_overlay = null
+
+## Esc: closes the topmost thing first (exit dialog, settings, side panel); on the bare menu it asks to exit.
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	get_viewport().set_input_as_handled()
+	if exit_overlay != null and is_instance_valid(exit_overlay):
+		_close_exit()
+	elif settings_root != null and is_instance_valid(settings_root):
+		settings_root.queue_free()
+		settings_root = null
+	elif content != null and is_instance_valid(content):
+		content.queue_free()
+		content = null
+	elif not OS.has_feature("mobile"):
+		_confirm_exit()
 
 # --- content panel ------------------------------------------------------------------------------
 

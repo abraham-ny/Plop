@@ -12,6 +12,7 @@ const PRESETS := {
 }
 
 func _ready() -> void:
+	fit_window_to_screen()
 	apply_all()
 	Prefs.changed.connect(func(k: String):
 		if k.begins_with("graphics/"):
@@ -78,3 +79,25 @@ func configure_light(light: DirectionalLight3D) -> void:
 	light.shadow_normal_bias = 1.0
 	light.light_energy = 1.25
 	light.light_color = Color(1.0, 0.96, 0.9)
+
+## The project's default window (1280x720) can be larger than a small or scaled display, pushing the
+## window edges (and buttons) off screen. Clamp to the usable desktop area and centre it.
+func fit_window_to_screen() -> void:
+	if OS.has_feature("mobile") or DisplayServer.get_name() == "headless":
+		return
+	if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		return
+	var screen := DisplayServer.window_get_current_screen()
+	var usable: Rect2i = DisplayServer.screen_get_usable_rect(screen)
+	if usable.size.x <= 0 or usable.size.y <= 0:
+		return
+	var margin := Vector2i(24, 72)  # window frame / title bar / taskbar slack
+	var allowed := usable.size - margin
+	var size := DisplayServer.window_get_size()
+	var fitted := Vector2i(mini(size.x, allowed.x), mini(size.y, allowed.y))
+	# keep 16:9 when we had to shrink, so the layout is not squashed
+	if fitted != size:
+		var w := mini(fitted.x, int(float(fitted.y) * 16.0 / 9.0))
+		fitted = Vector2i(w, int(float(w) * 9.0 / 16.0))
+	DisplayServer.window_set_size(fitted)
+	DisplayServer.window_set_position(usable.position + (usable.size - fitted) / 2)

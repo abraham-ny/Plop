@@ -34,6 +34,7 @@ var recording: Array[Vector2] = []
 var replay: Array[Vector2] = []
 var replay_i := 0
 
+var _key_hold := 0.0
 var ready_flag := false
 var loader: LoadingOverlay
 var is_free := false
@@ -96,6 +97,7 @@ func _build_world() -> void:
 	add_child(marble)
 	var def := CosmeticsDB.marble_def(SaveManager.data["equipped"]["marble"], SaveManager.data["custom_marbles"])
 	marble.set_marble_material(CosmeticsDB.marble_material(def))
+	marble.set_slippery(InputManager.scheme == 1)
 	marble.impact.connect(func(s: float, k: String): AudioManager.play_impact(s, k, definition.maze_type == "carved"))
 
 	rig = CameraRig.new()
@@ -176,7 +178,12 @@ func _physics_process(delta: float) -> void:
 		controller.set_target(InputManager.to_board_space(t), InputManager.active)
 		var mv := InputManager.marble_vector()  # "move marble" scheme: constant push, momentum is kept
 		if mv != Vector2.ZERO:
-			marble.apply_key_push(InputManager.to_board_space(mv), float(Prefs.get_value("gameplay/marble_key_accel")))
+			# the longer a key is held the harder it pushes (0.7x -> 1.7x over 1.2 s): it is easy to overshoot
+			_key_hold = minf(_key_hold + delta, 1.2)
+			var ramp := lerpf(0.7, 1.7, _key_hold / 1.2)
+			marble.apply_key_push(InputManager.to_board_space(mv), float(Prefs.get_value("gameplay/marble_key_accel")) * ramp)
+		else:
+			_key_hold = 0.0
 		if replay.is_empty():
 			recording.append(t)
 		if state == State.READY and (t.length() > 0.03 or mv.length() > 0.03):
