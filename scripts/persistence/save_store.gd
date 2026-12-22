@@ -35,6 +35,7 @@ static func default_data() -> Dictionary:
 		"sync": {"last_sync": 0, "last_update_check": 0, "offline_notice_dismissed": false},
 		"daily": {"last_completed": "", "cached_config": {}},
 		"current_level_config": {},
+		"free_settings": {},
 	}
 
 func _read(p: String) -> Variant:

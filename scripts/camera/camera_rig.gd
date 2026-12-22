@@ -3,7 +3,7 @@ extends Node3D
 ## Configurable camera manager. Purely visual: reads the marble/board transforms, never affects
 ## physics or input. Runs in _process using interpolated transforms.
 
-enum Mode { FIXED, FOLLOW, SPRING, DYNAMIC, OVERHEAD, CINEMATIC }
+enum Mode { FIXED, FOLLOW, SPRING, DYNAMIC, OVERHEAD, CINEMATIC, BOARD_VIEW }
 
 var camera: Camera3D
 var mode: int = Mode.FOLLOW
@@ -64,7 +64,7 @@ func _marble_pos() -> Vector3:
 	return marble.global_position
 
 func _desired_focus() -> Vector3:
-	var center := Vector3(0, height, 0)
+	var center := Vector3(0, height, -board_half.y * 0.08 if mode == Mode.BOARD_VIEW else 0.0)
 	match mode:
 		Mode.FOLLOW, Mode.SPRING:
 			return center.lerp(_marble_pos(), minf(1.0, follow_strength + 0.4))
@@ -98,6 +98,11 @@ func _update(delta: float, instant: bool) -> void:
 			pitch = deg_to_rad(48.0 + 6.0 * sin(_t * 0.17))
 			yaw = _t * 0.06
 			want_dist = fit_distance(aspect, pitch) * (0.95 + 0.08 * sin(_t * 0.23)) * distance_scale
+		Mode.BOARD_VIEW:
+			# Chase-cam style: the player "stands" at the near edge and sees the whole board at a low angle.
+			pitch = deg_to_rad(33.0)
+			var th := tan(deg_to_rad(camera.fov) * 0.5)
+			want_dist = maxf(fit_distance(aspect, pitch), board_half.x * 1.3 / (aspect * th)) * 1.5 * distance_scale
 		Mode.FIXED:
 			want_dist = fit_distance(aspect, pitch) * distance_scale
 		_:
@@ -138,4 +143,4 @@ func _update(delta: float, instant: bool) -> void:
 		im.camera_yaw = yaw
 
 func cycle_mode() -> void:
-	mode = (mode + 1) % 6
+	mode = (mode + 1) % 7

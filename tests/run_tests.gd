@@ -32,9 +32,11 @@ func _run() -> void:
 	test_save_store()
 	test_outbox()
 	test_board_controller()
+	test_free_config()
 	await test_physics_roll_and_finish()
 	await test_physics_edge_fall()
 	await test_physics_hole_fall()
+	await test_physics_marble_keys()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -382,4 +384,42 @@ func test_physics_hole_fall() -> void:
 			fell = true
 			break
 	check(fell, "marble drops through a real hole in the board")
+	await _cleanup(w)
+
+func test_free_config() -> void:
+	suite("free_play")
+	for lvl in [1, 50, 400]:
+		for t in ["random", "carved", "raised"]:
+			var cfg := ProgressionDirector.build_free_config({"level": lvl, "maze_type": t, "algorithm": "auto", "seed": 99})
+			var m := MazeGenerator.generate(cfg)
+			check(MazeValidator.validate(m).valid, "free level %d %s valid" % [lvl, t])
+	var c1 := ProgressionDirector.build_free_config({"level": 30, "maze_type": "raised", "algorithm": "kruskal", "seed": 5, "width": 9, "height": 7, "params": {"hole_density": 1.0, "corridor_width": 0.0}})
+	check(c1["width"] == 9 and c1["height"] == 7 and c1["algorithm"] == "kruskal" and c1["maze_type"] == "raised", "overrides respected")
+	check(is_equal_approx(float(c1["parameters"]["hole_density"]), 1.0), "parameter override respected")
+	check(MazeValidator.validate(MazeGenerator.generate(c1)).valid, "extreme overrides still validate (fallback if needed)")
+	check(ProgressionDirector.build_free_config({"level": 20, "seed": 7}) == ProgressionDirector.build_free_config({"level": 20, "seed": 7}), "free config deterministic")
+
+func test_physics_marble_keys() -> void:
+	suite("physics_marble_keys")
+	var m := _corridor_maze("carved")
+	var w := _world(m)
+	var board: MazeBoard = w["board"]
+	var marble: Marble = w["marble"]
+	await _frames(90)
+	for i in 90:  # hold "right" for 0.75 s
+		marble.apply_key_push(Vector2(1, 0), 3.0)
+		await physics_frame
+	var peak := marble.speed
+	check(peak > 1.2, "speed builds while key is held (%.2f m/s)" % peak)
+	await _frames(60)  # release for 0.5 s
+	check(marble.speed > peak * 0.6, "residual speed after release (%.2f of %.2f)" % [marble.speed, peak])
+	var stopped := false
+	for i in 600:  # brake with the opposite key
+		marble.apply_key_push(Vector2(-1, 0), 3.0)
+		await physics_frame
+		if marble.speed < 0.12 and marble.linear_velocity.x < 0.2:
+			stopped = true
+			break
+	check(stopped, "opposite key brings the marble to a (near) stop")
+	check(board.to_local(marble.global_position).y > -0.1, "marble stayed on the board")
 	await _cleanup(w)

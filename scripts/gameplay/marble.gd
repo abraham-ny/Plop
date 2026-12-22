@@ -47,6 +47,18 @@ func _init() -> void:
 func set_marble_material(mat: Material) -> void:
 	mesh_instance.material_override = mat
 
+const MAX_KEY_SPEED := 4.5
+
+## "Move marble" control scheme: a constant acceleration while a direction is held. The marble keeps
+## its momentum afterwards, so stopping means pushing the opposite way.
+func apply_key_push(dir: Vector2, accel: float) -> void:
+	if dir == Vector2.ZERO:
+		return
+	var d := Vector3(dir.x, 0.0, dir.y)
+	if linear_velocity.dot(d) > MAX_KEY_SPEED:
+		return
+	apply_central_force(d * mass * accel)
+
 ## Places the marble and clears velocity (safe to call at any time).
 func teleport(pos: Vector3) -> void:
 	_teleport = true

@@ -57,3 +57,27 @@ static func build_level_config(level: int, player_seed: int, recent_types: Array
 	var cfg: Dictionary = DifficultyProfile.for_level(level).make_config(seed_value, type, algo)
 	cfg["level"] = level
 	return cfg
+
+## Free-play config. `s`: level, maze_type ("random"|"carved"|"raised"), algorithm ("auto"|name), seed,
+## optional width/height and a `params` override dictionary (any subset of DifficultyProfile.PARAM_KEYS).
+static func build_free_config(s: Dictionary) -> Dictionary:
+	var level: int = maxi(1, int(s.get("level", 10)))
+	var seed_value: int = int(s.get("seed", 1)) & 0xFFFFFFFF
+	var rng := PlopRng.new(PlopRng.mix(seed_value, 991))
+	var prof := DifficultyProfile.for_level(level)
+	if s.has("width"):
+		prof.width = clampi(int(s["width"]), 3, 40)
+	if s.has("height"):
+		prof.height = clampi(int(s["height"]), 3, 40)
+	var over: Dictionary = s.get("params", {})
+	for k in over:
+		prof.params[k] = clampf(float(over[k]), 0.0, 1.0)
+	var type: String = str(s.get("maze_type", "random"))
+	if type != MazeDefinition.TYPE_CARVED and type != MazeDefinition.TYPE_RAISED:
+		type = MazeDefinition.TYPE_CARVED if rng.chance(0.5) else MazeDefinition.TYPE_RAISED
+	var algo: String = str(s.get("algorithm", "auto"))
+	if not MazeGenerator.ALGORITHMS.has(algo):
+		algo = choose_algorithm(level, rng)
+	var cfg: Dictionary = prof.make_config(seed_value, type, algo)
+	cfg["level"] = level
+	return cfg

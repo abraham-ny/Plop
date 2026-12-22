@@ -15,14 +15,23 @@ var _path_t := 0.0
 func _ready() -> void:
 	theme = UiKit.theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_build_background()
 	_build_nav()
-	_build_notice()
-	Prefs.changed.connect(func(k: String): if k.begins_with("camera/"): pass)
 	SaveManager.coins_changed.connect(func(c: int): coin_label.text = "%d coins" % c)
+	# The 3D background (mesh generation + first-run shader compilation) can take seconds: cover the
+	# screen with a dark loading overlay so it never looks frozen.
+	var loader := LoadingOverlay.attach(self, "Preparing the board…")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_build_background()
+	_build_notice()
 	UpdateManager.update_available.connect(_show_update)
 	if not UpdateManager.latest.is_empty():
 		_show_update(UpdateManager.latest)
+	for i in 4:
+		await get_tree().process_frame
+	loader.finish()
+	if "--open=free" in OS.get_cmdline_user_args():  # dev flag for screenshots
+		_free_play()
 
 func _build_background() -> void:
 	var svc := SubViewportContainer.new()
@@ -30,6 +39,7 @@ func _build_background() -> void:
 	svc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(svc)
+	move_child(svc, 0)  # behind the navigation panel
 	viewport = SubViewport.new()
 	viewport.msaa_3d = Viewport.MSAA_2X
 	svc.add_child(viewport)
@@ -60,6 +70,8 @@ func _build_background() -> void:
 	cam.current = true
 
 func _process(delta: float) -> void:
+	if board == null:
+		return
 	_t += delta * (0.2 if not Prefs.get_value("accessibility/reduce_motion") else 0.0)
 	var e: Vector2 = board.geo["half_extent"]
 	var dist: float = maxf(e.x, e.y) * 3.2
@@ -96,6 +108,7 @@ func _build_nav() -> void:
 		items.append(["Continue", Game.play_campaign])
 	items.append_array([
 		["New Game", _new_game],
+		["Free play", _free_play],
 		["Daily challenge", _daily],
 		["Level collections", _levels],
 		["Marble collection", _marbles],
@@ -120,6 +133,7 @@ func _open_panel(title: String) -> VBoxContainer:
 	if content:
 		content.queue_free()
 	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.07, 0.08, 0.95), UiKit.LINE, 8, 18))
 	pc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pc.offset_left = 340
 	pc.offset_right = -40
@@ -165,6 +179,103 @@ func _new_game() -> void:
 		content = null))
 	row.add_child(UiKit.button("Overwrite and start new game", Game.new_game))
 	v.add_child(row)
+
+func _free_play() -> void:
+	var v := _open_panel("Free play")
+	v.add_child(UiKit.label("No timer, no records, no rewards. Practise any maze at any difficulty.", 15, UiKit.DIM))
+	var st: Dictionary = (SaveManager.data.get("free_settings", {}) as Dictionary).duplicate(true)
+	if not st.has("level"):
+		st = {"level": 10, "maze_type": "random", "algorithm": "auto"}
+	var overrides: Dictionary = {}
+	var info := UiKit.label("", 15, UiKit.ACCENT)
+	var refresh := func():
+		var lvl := int(st["level"])
+		var prof := DifficultyProfile.for_level(lvl)
+		info.text = "%s  -  %dx%d cells by default" % [ProgressionDirector.stage_for(lvl)["name"], int(st.get("width", prof.width)), int(st.get("height", prof.height))]
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 10)
+	v.add_child(grid)
+	grid.add_child(UiKit.label("Difficulty level", 17))
+	var lvl_row := HBoxContainer.new()
+	var lvl_val := UiKit.label(str(int(st["level"])), 17, UiKit.ACCENT)
+	lvl_val.custom_minimum_size.x = 44
+	lvl_row.add_child(UiKit.slider(1, 400, 1, float(st["level"]), func(x: float):
+		st["level"] = int(x)
+		lvl_val.text = str(int(x))
+		refresh.call()))
+	lvl_row.add_child(lvl_val)
+	grid.add_child(lvl_row)
+	grid.add_child(UiKit.label("Maze type", 17))
+	var tb := OptionButton.new()
+	var types := ["random", "carved", "raised"]
+	for t in ["Random", "Carved channels", "Raised walls + holes"]:
+		tb.add_item(t)
+	tb.selected = maxi(0, types.find(str(st.get("maze_type", "random"))))
+	tb.item_selected.connect(func(i: int): st["maze_type"] = types[i])
+	grid.add_child(tb)
+	grid.add_child(UiKit.label("Generator", 17))
+	var ab := OptionButton.new()
+	var algos: Array = ["auto"]
+	algos.append_array(MazeGenerator.ALGORITHMS)
+	for a in algos:
+		ab.add_item(str(a).replace("_", " ").capitalize())
+	ab.selected = maxi(0, algos.find(str(st.get("algorithm", "auto"))))
+	ab.item_selected.connect(func(i: int): st["algorithm"] = algos[i])
+	grid.add_child(ab)
+	grid.add_child(UiKit.label("Seed (blank = random)", 17))
+	var seed_edit := LineEdit.new()
+	seed_edit.placeholder_text = "random"
+	seed_edit.custom_minimum_size.x = 220
+	if st.has("seed") and bool(st.get("keep_seed", false)):
+		seed_edit.text = str(int(st["seed"]))
+	grid.add_child(seed_edit)
+	v.add_child(info)
+	refresh.call()
+	var adv_box := VBoxContainer.new()
+	adv_box.visible = false
+	var adv_toggle := CheckButton.new()
+	adv_toggle.text = "Advanced: override size and generation parameters"
+	adv_toggle.toggled.connect(func(on: bool): adv_box.visible = on)
+	v.add_child(adv_toggle)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(adv_box)
+	adv_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(scroll)
+	var base := DifficultyProfile.for_level(int(st["level"]))
+	var size_rows := [["width", "Grid width", 3, 30, base.width], ["height", "Grid height", 3, 30, base.height]]
+	for r in size_rows:
+		var row := HBoxContainer.new()
+		var l := UiKit.label(r[1], 15)
+		l.custom_minimum_size.x = 170
+		row.add_child(l)
+		row.add_child(UiKit.slider(r[2], r[3], 1, float(r[4]), func(x: float):
+			st[r[0]] = int(x)
+			refresh.call()))
+		adv_box.add_child(row)
+	for k in DifficultyProfile.PARAM_KEYS:
+		if k == "obstacle_density":
+			continue
+		var row2 := HBoxContainer.new()
+		var l2 := UiKit.label(str(k).replace("_", " ").capitalize(), 15)
+		l2.custom_minimum_size.x = 170
+		row2.add_child(l2)
+		row2.add_child(UiKit.slider(0.0, 1.0, 0.01, float(base.params[k]), func(x: float): overrides[k] = x))
+		adv_box.add_child(row2)
+	v.add_child(UiKit.button("Play", func():
+		var s := st.duplicate(true)
+		if adv_toggle.button_pressed and not overrides.is_empty():
+			s["params"] = overrides
+		elif not adv_toggle.button_pressed:
+			s.erase("width")
+			s.erase("height")
+		var txt := seed_edit.text.strip_edges()
+		s["keep_seed"] = txt.is_valid_int()
+		if txt.is_valid_int():
+			s["seed"] = int(txt)
+		Game.play_free(s, not txt.is_valid_int())))
 
 func _levels() -> void:
 	var v := _open_panel("Level collections")

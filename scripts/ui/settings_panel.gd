@@ -16,7 +16,7 @@ const TABS := {
 		["graphics/fullscreen", "Fullscreen", "bool"],
 	],
 	"Camera": [
-		["camera/mode", "Mode", "choice_idx", ["Fixed", "Follow", "Spring follow", "Dynamic", "Overhead", "Cinematic"]],
+		["camera/mode", "Mode", "choice_idx", ["Fixed", "Follow", "Spring follow", "Dynamic", "Overhead", "Cinematic", "Board view (first person)"]],
 		["camera/distance_scale", "Distance", "range", 0.5, 1.8, 0.05],
 		["camera/height", "Height offset", "range", -1.0, 2.0, 0.1],
 		["camera/pitch", "Pitch", "range", 25.0, 85.0, 1.0],
@@ -29,10 +29,10 @@ const TABS := {
 		["camera/orientation_board", "Rotate with board", "bool"],
 	],
 	"Controls": [
+		["controls/scheme", "Control scheme", "choice_idx", ["Mouse / touch: tilt board", "Keyboard: move marble", "Keyboard: tilt board"]],
 		["controls/mouse_sensitivity", "Mouse sensitivity", "range", 0.3, 3.0, 0.05],
 		["controls/invert_x", "Invert horizontal", "bool"],
 		["controls/invert_y", "Invert vertical", "bool"],
-		["controls/keyboard", "Keyboard", "bool"],
 		["controls/gamepad", "Gamepad", "bool"],
 		["controls/accelerometer", "Tilt steering (mobile)", "bool"],
 		["controls/accel_sensitivity", "Tilt sensitivity", "range", 0.3, 3.0, 0.05],
@@ -45,6 +45,7 @@ const TABS := {
 		["audio/ambient", "Ambient", "range", 0.0, 1.0, 0.05],
 	],
 	"Gameplay": [
+		["gameplay/marble_key_accel", "Marble key acceleration", "range", 1.0, 8.0, 0.1],
 		["gameplay/board_weight", "Board weight", "range", 0.8, 3.0, 0.05],
 		["gameplay/tilt_acceleration", "Tilt response", "range", 30.0, 160.0, 1.0],
 		["gameplay/angular_damping", "Angular damping", "range", 0.4, 1.3, 0.05],

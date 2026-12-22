@@ -24,6 +24,7 @@ var last_result: Dictionary = {}
 var outbox: OutboxQueue
 
 func _ready() -> void:
+	free_settings = (SaveManager.data.get("free_settings", {}) as Dictionary).duplicate(true)
 	outbox = OutboxQueue.new(SaveManager.data["outbox"])
 
 # --- scene flow -----------------------------------------------------------------
@@ -36,6 +37,19 @@ func go_home() -> void:
 func has_career() -> bool:
 	var prog: Dictionary = SaveManager.data["progress"]
 	return bool(prog.get("started", false)) or int(prog["level"]) > 1 or not (prog["records"] as Dictionary).is_empty()
+
+var free_settings: Dictionary = {}
+
+## Free play: no timer, no records, no rewards. `s` is described in ProgressionDirector.build_free_config.
+func play_free(s: Dictionary, new_seed: bool = false) -> void:
+	var st: Dictionary = s.duplicate(true)
+	if new_seed or not st.has("seed"):
+		st["seed"] = int(Crypto.new().generate_random_bytes(4).decode_u32(0))
+	free_settings = st
+	SaveManager.data["free_settings"] = st
+	SaveManager.save_soon()
+	var cfg := ProgressionDirector.build_free_config(st)
+	play({"mode": "free", "level": int(cfg["level"]), "config": cfg, "label": "Free play  -  level %d" % int(cfg["level"])})
 
 func play(spec: Dictionary) -> void:
 	if spec.get("mode", "") == "campaign" and not bool(SaveManager.data["progress"].get("started", false)):

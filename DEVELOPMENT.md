@@ -6,7 +6,7 @@ Godot 4.3, GDScript. Forward+ on desktop, Mobile renderer override for Android (
 ```
 godot --path . --editor                                  # open
 godot --headless --import                                # (re)build the global class cache after adding class_names
-godot --headless --fixed-fps 120 -s res://tests/run_tests.gd   # 82 checks: RNG, generation, determinism, geometry,
+godot --headless --fixed-fps 120 -s res://tests/run_tests.gd   # 99 checks: RNG, generation, determinism, geometry,
                                                          # progression, persistence, outbox, board dynamics, physics
 godot --path . -- --level --type=raised                  # jump straight into a level (dev flags: see core/bootstrap.gd)
 godot --path . -- --debugger                             # maze debugger
@@ -21,7 +21,7 @@ Screenshots without a GPU: `xvfb-run` + Mesa lavapipe, `--rendering-driver vulka
 | Geometry (carved + raised, holes, merged collision) | Implemented, tested + rendered |
 | Board weight (damped spring) / marble RigidBody3D / fall + finish | Implemented, physics-tested headless |
 | Wood + glass shaders | Compile and render under Mobile/lavapipe; look **not** judged on real GPU; swirl/galaxy/chrome/crystal not yet visually reviewed |
-| Camera modes, input providers, inclinometer | Implemented; mouse/keyboard path run; gamepad, touch, accelerometer **untested on hardware** |
+| Camera modes (incl. first-person board view), input schemes (mouse tilt / keyboard moves marble / keyboard tilts board), free play, loading overlays | Implemented; mouse/keyboard path run; gamepad, touch, accelerometer **untested on hardware** |
 | Audio | Procedural placeholders (synthesised), velocity-driven; **never listened to** — tune by ear |
 | Home, settings, marble editor, shop, achievements, level list, update dialog | Implemented; home + gameplay rendered; other panels not screenshot-verified |
 | Persistence / outbox | Implemented, unit-tested (atomic write, backup recovery) |

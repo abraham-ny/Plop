@@ -15,6 +15,8 @@ func _ready() -> void:
 			var p := a.substr(7).split(",")
 			tilt = Vector2(float(p[0]), float(p[1]))
 		elif a.begins_with("--type="): force_type = a.substr(7)
+		elif a.begins_with("--cam="): Prefs.set_value("camera/mode", int(a.substr(6)))
+		elif a.begins_with("--scheme="): Prefs.set_value("controls/scheme", int(a.substr(9)))
 	if "--debugger" in args:
 		get_tree().change_scene_to_file.call_deferred(Game.SCENE_DEBUGGER)
 	elif "--level" in args:

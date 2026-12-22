@@ -39,6 +39,20 @@ static func theme() -> Theme:
 	t.set_stylebox("hover", "OptionButton", box(Color(1, 1, 1, 0.1)))
 	t.set_stylebox("panel", "PanelContainer", box(PANEL, LINE, 8, 18))
 	t.set_stylebox("panel", "PopupPanel", box(Color(0.1, 0.1, 0.11, 0.96)))
+	for sl in ["HSlider"]:  # thin, visible slider track
+		var track := StyleBoxFlat.new()
+		track.bg_color = Color(1, 1, 1, 0.16)
+		track.set_corner_radius_all(2)
+		track.content_margin_top = 2
+		track.content_margin_bottom = 2
+		t.set_stylebox("slider", sl, track)
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = Color(ACCENT, 0.7)
+		fill.set_corner_radius_all(2)
+		fill.content_margin_top = 2
+		fill.content_margin_bottom = 2
+		t.set_stylebox("grabber_area", sl, fill)
+		t.set_stylebox("grabber_area_highlight", sl, fill)
 	return t
 
 static func label(text: String, size: int = 18, color: Color = INK) -> Label:
@@ -76,6 +90,7 @@ static func slider(minv: float, maxv: float, step: float, value: float, cb: Call
 	s.step = step
 	s.value = value
 	s.custom_minimum_size = Vector2(220, 24)
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.value_changed.connect(cb)
 	return s
 

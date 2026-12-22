@@ -34,7 +34,23 @@ var recording: Array[Vector2] = []
 var replay: Array[Vector2] = []
 var replay_i := 0
 
+var ready_flag := false
+var loader: LoadingOverlay
+var is_free := false
+
 func _ready() -> void:
+	# Show the dark loading overlay first and let it draw: building meshes and compiling shaders on the
+	# first run can take seconds, and the player must not think the game froze.
+	loader = LoadingOverlay.attach(self, "Preparing the board…")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_load_level()
+	for i in 4:  # first rendered frames compile the shaders
+		await get_tree().process_frame
+	loader.finish()
+	InputManager.enabled = true
+
+func _load_level() -> void:
 	spec = Game.pending
 	if spec.is_empty():
 		spec = {"mode": "campaign", "level": 1, "config": ProgressionDirector.build_level_config(1, 1, []), "label": "Level 1"}
@@ -42,10 +58,11 @@ func _ready() -> void:
 		definition = MazeDefinition.from_dict(spec["definition"])
 	else:
 		definition = MazeGenerator.generate(spec["config"])
+	is_free = spec.get("mode", "") == "free"
 	_build_world()
 	_build_ui()
+	ready_flag = true
 	restart(true)
-	InputManager.enabled = true
 
 func _exit_tree() -> void:
 	InputManager.enabled = false
@@ -115,15 +132,15 @@ func _build_ui() -> void:
 	incl.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	incl.position = Vector2(-75, -170)
 	theme_root.add_child(incl)
-	hint_label = UiKit.label("Hold left mouse and move to tilt  ·  WASD also works", 16, UiKit.DIM)
+	hint_label = UiKit.label(["Hold left mouse and move to tilt", "Arrow keys / WASD roll the marble - it keeps its momentum, brake by pushing the other way", "Arrow keys / WASD tilt the board"][clampi(InputManager.scheme, 0, 2)], 16, UiKit.DIM)
 	hint_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	hint_label.position = Vector2(-200, -200)
+	hint_label.position = Vector2(-260, -200)
 	theme_root.add_child(hint_label)
 	debug_label = UiKit.label("", 14, Color(0.6, 1.0, 0.7))
 	debug_label.position = Vector2(28, 60)
 	debug_label.visible = false
 	theme_root.add_child(debug_label)
-	if not bool(Prefs.get_value("gameplay/show_timer")):
+	if is_free or not bool(Prefs.get_value("gameplay/show_timer")):
 		timer_label.visible = false
 	if not SaveManager.data["sync"]["offline_notice_dismissed"] and not ApiClient.online and spec.get("mode") == "campaign" and int(spec.get("level", 1)) == 3:
 		pass  # offline notice lives on the home screen so it never interrupts play
@@ -136,6 +153,7 @@ func restart(initial: bool = false) -> void:
 		falls = 0
 	controller.reset()
 	controller.enabled = true
+	InputManager.enabled = true
 	InputManager.reset()
 	var start: Vector3 = board.start_local()
 	marble.teleport(board.global_transform * (start + Vector3(0, Marble.RADIUS + 0.012, 0)))
@@ -145,6 +163,8 @@ func restart(initial: bool = false) -> void:
 	get_tree().paused = false
 
 func _physics_process(delta: float) -> void:
+	if not ready_flag:
+		return
 	var t := Vector2.ZERO
 	if state == State.READY or state == State.PLAYING:
 		if not replay.is_empty() and replay_i < replay.size():
@@ -154,9 +174,12 @@ func _physics_process(delta: float) -> void:
 			InputManager.override_target = null
 		t = InputManager.poll(delta)
 		controller.set_target(InputManager.to_board_space(t), InputManager.active)
+		var mv := InputManager.marble_vector()  # "move marble" scheme: constant push, momentum is kept
+		if mv != Vector2.ZERO:
+			marble.apply_key_push(InputManager.to_board_space(mv), float(Prefs.get_value("gameplay/marble_key_accel")))
 		if replay.is_empty():
 			recording.append(t)
-		if state == State.READY and t.length() > 0.03:
+		if state == State.READY and (t.length() > 0.03 or mv.length() > 0.03):
 			state = State.PLAYING
 			hint_label.visible = false
 		if state == State.PLAYING:
@@ -194,7 +217,7 @@ func _fail(kind: String) -> void:
 	_fail_kind = kind
 	_fail_timer = 0.9
 	controller.enabled = false
-	InputManager.mouse.release()
+	_release_input()
 	AudioManager.silence_rolling()
 	AudioManager.play_event("hole" if kind == "hole" else "fall")
 	if kind == "hole":
@@ -203,14 +226,21 @@ func _fail(kind: String) -> void:
 func _complete() -> void:
 	state = State.COMPLETE
 	controller.enabled = false
+	_release_input()  # a held mouse button would otherwise keep the cursor captured and break the dialog
 	AudioManager.silence_rolling()
 	AudioManager.play_event("finish")
-	var res := Game.complete_level(spec, elapsed_ms, falls, definition)
+	var res: Dictionary
+	if is_free:  # free play: no timer, no records, no rewards
+		res = {"time_ms": elapsed_ms, "falls": falls, "stars": 0, "coins": 0, "mode": "free", "level": int(spec.get("level", 0))}
+	else:
+		res = Game.complete_level(spec, elapsed_ms, falls, definition)
 	get_tree().create_timer(0.8).timeout.connect(func():
 		AudioManager.play_event("complete")
 		_show_complete(res))
 
 func _process(delta: float) -> void:
+	if not ready_flag:
+		return
 	timer_label.text = TimeFormat.format_clock(elapsed_ms)
 	var tilt := controller.current_tilt()
 	incl.set_state(tilt, _danger())
@@ -234,6 +264,8 @@ func _danger() -> float:
 	return clampf(1.0 - d / 0.6, 0.0, 1.0)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not ready_flag:
+		return
 	if event.is_action_pressed("ui_cancel"):
 		toggle_pause()
 	elif event is InputEventKey and event.pressed and not event.echo:
@@ -244,6 +276,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				show_debug = not show_debug
 				debug_label.visible = show_debug
 			KEY_F4: board.debug_collision_shapes(board.get_node_or_null("DebugBoxes") == null)
+
+## Stops gameplay input and gives the mouse back to the UI (captured/hidden cursor breaks dialogs).
+func _release_input() -> void:
+	InputManager.enabled = false
+	InputManager.mouse.release()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 # --- overlays ---------------------------------------------------------------------------------
 
@@ -270,8 +308,10 @@ func toggle_pause() -> void:
 	if get_tree().paused:
 		_close_overlay()
 		get_tree().paused = false
+		InputManager.enabled = true
 		return
 	get_tree().paused = true
+	_release_input()
 	var v := _panel("Paused", spec.get("label", ""))
 	v.add_child(UiKit.button("Resume", toggle_pause))
 	v.add_child(UiKit.button("Restart", func(): restart()))
@@ -282,22 +322,33 @@ func _show_fail() -> void:
 	var title := "Plop." if _fail_kind == "hole" else "Over the edge."
 	var v := _panel(title, "Falls this run: %d" % falls)
 	v.add_child(UiKit.button("Try again", func(): restart()))
-	if int(SaveManager.data["revive_tokens"]) > 0:
+	if is_free:
+		v.add_child(UiKit.button("Continue from last safe spot", _revive))
+	elif int(SaveManager.data["revive_tokens"]) > 0:
 		v.add_child(UiKit.button("Revive  (%d token)" % int(SaveManager.data["revive_tokens"]), _revive))
 	v.add_child(UiKit.button("Exit", Game.go_home))
 	AudioManager.play_event("fail")
 
 func _revive() -> void:
-	if not Game.use_revive_token():
+	if not is_free and not Game.use_revive_token():
 		return
 	_close_overlay()
 	state = State.PLAYING
 	controller.enabled = true
+	InputManager.enabled = true
 	controller.reset()
 	InputManager.reset()
 	marble.teleport(board.global_transform * (_safe_pos + Vector3(0, Marble.RADIUS + 0.012, 0)))
 
 func _show_complete(res: Dictionary) -> void:
+	if is_free:
+		var fv := _panel("Reached the finish", "Free play  -  %d fall%s" % [falls, "" if falls == 1 else "s"])
+		fv.add_child(UiKit.button("New maze, same settings", func(): Game.play_free(Game.free_settings, true)))
+		fv.add_child(UiKit.button("Replay this maze", func():
+			falls = 0
+			restart(true)))
+		fv.add_child(UiKit.button("Main menu", Game.go_home))
+		return
 	var v := _panel("Complete", "")
 	v.add_child(UiKit.label(TimeFormat.format_ms(res["time_ms"]), 44))
 	v.add_child(UiKit.label("%s   ·   %d fall%s   ·   +%d coins" % ["★".repeat(res["stars"]) + "☆".repeat(3 - res["stars"]), res["falls"], "" if res["falls"] == 1 else "s", res["coins"]], 17, UiKit.DIM))
