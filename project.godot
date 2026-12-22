@@ -1,14 +1,27 @@
-; Engine configuration file for PLOP
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
 config_version=5
 
+[animation]
+
+compatibility/default_parent_skeleton_in_mesh_instance_3d=true
+
 [application]
+
 config/name="Plop"
 config/description="A minimalist physics marble maze."
-run/main_scene="res://scenes/bootstrap/bootstrap.tscn"
-config/features=PackedStringArray("4.3", "Forward Plus")
 config/version="0.1.0"
+run/main_scene="res://scenes/bootstrap/bootstrap.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
+
 SaveManager="*res://scripts/persistence/save_manager.gd"
 Prefs="*res://scripts/core/prefs.gd"
 AudioManager="*res://scripts/audio/audio_manager.gd"
@@ -19,20 +32,18 @@ ApiClient="*res://scripts/networking/api_client.gd"
 UpdateManager="*res://scripts/updates/update_manager.gd"
 
 [display]
+
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
 [physics]
+
 common/physics_ticks_per_second=120
-common/max_physics_steps_per_frame=8
 common/physics_interpolation=true
-3d/default_gravity=9.8
 
 [rendering]
-renderer/rendering_method="forward_plus"
-renderer/rendering_method.mobile="mobile"
+
 anti_aliasing/quality/msaa_3d=2
 environment/defaults/default_clear_color=Color(0.16, 0.16, 0.17, 1)
-lights_and_shadows/directional_shadow/size=4096
