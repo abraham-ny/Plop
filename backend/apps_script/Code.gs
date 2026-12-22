@@ -61,11 +61,19 @@ function route_(req) {
 }
 
 // ---------------------------------------------------------------- sheets helpers
+/** Run once from the Apps Script editor (Run -> setup) to create and format every sheet. */
+function setup() {
+  Object.keys(HEADERS).forEach(function (n) { sheet_(n); });
+  return 'ok';
+}
 function sheet_(name) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);
+    // Plain-text columns: stops Sheets from turning "2026-12-22" or ISO timestamps into Date objects,
+    // which would change what clients read back. All numeric fields are converted with Number() on read.
+    sh.getRange(1, 1, sh.getMaxRows(), HEADERS[name].length).setNumberFormat('@');
     sh.appendRow(HEADERS[name]);
   }
   return sh;
@@ -171,27 +179,31 @@ function getChallenge_(p) {
   var now = new Date();
   var key = periodKey_(period, now);
   var id = period + '-' + key;
-  var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    var found = rows_('Challenges').filter(function (r) { return r.challenge_id === id; })[0];
-    if (!found) {
-      var cfg = buildConfig_(period, key);
-      var expires = periodEnd_(period, now);
-      append_('Challenges', {
-        challenge_id: id, challenge_date: key, period: period, generator_version: cfg.generator_version,
-        algorithm: cfg.algorithm, seed: cfg.seed, maze_type: cfg.maze_type, configuration_json: JSON.stringify(cfg),
-        created_at: now.toISOString(), expires_at: new Date(expires).toISOString()
-      });
-      found = { challenge_id: id, challenge_date: key, period: period, configuration_json: JSON.stringify(cfg), expires_at: new Date(expires).toISOString() };
-    }
-    // Existing challenges are never regenerated: every client receives the stored configuration.
-    return { ok: true, challenge: {
-      challenge_id: found.challenge_id, challenge_date: String(found.challenge_date), period: found.period,
-      configuration: JSON.parse(found.configuration_json), expires_at: String(found.expires_at),
-      expires_at_unix: Math.floor(new Date(found.expires_at).getTime() / 1000)
-    } };
-  } finally { lock.releaseLock(); }
+  var find = function () { return rows_('Challenges').filter(function (r) { return r.challenge_id === id; })[0]; };
+  var found = find();             // fast path: no lock needed once the day's challenge exists
+  if (!found) {
+    var lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      found = find();             // re-check under the lock: another request may have created it
+      if (!found) {
+        var cfg = buildConfig_(period, key);
+        var expires = periodEnd_(period, now);
+        append_('Challenges', {
+          challenge_id: id, challenge_date: key, period: period, generator_version: cfg.generator_version,
+          algorithm: cfg.algorithm, seed: cfg.seed, maze_type: cfg.maze_type, configuration_json: JSON.stringify(cfg),
+          created_at: now.toISOString(), expires_at: new Date(expires).toISOString()
+        });
+        found = find();
+      }
+    } finally { lock.releaseLock(); }
+  }
+  // Existing challenges are never regenerated: every client receives the stored configuration.
+  return { ok: true, challenge: {
+    challenge_id: String(found.challenge_id), challenge_date: String(found.challenge_date), period: String(found.period),
+    configuration: JSON.parse(found.configuration_json), expires_at: String(found.expires_at),
+    expires_at_unix: Math.floor(new Date(found.expires_at).getTime() / 1000)
+  } };
 }
 
 // ---------------------------------------------------------------- attempts / scores

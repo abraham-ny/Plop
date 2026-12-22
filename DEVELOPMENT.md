@@ -1,6 +1,6 @@
 # Plop — development notes
 
-Godot 4.3, GDScript. Forward+ on desktop, Mobile renderer override for Android (`project.godot`).
+Godot 4.7 (4.7.2 tested), GDScript. Forward+ on desktop, Mobile renderer override for Android (`project.godot`).
 
 ## Run / test
 ```
@@ -36,10 +36,10 @@ Screenshots without a GPU: `xvfb-run` + Mesa lavapipe, `--rendering-driver vulka
 AudioManager, GraphicsManager, InputManager, Game, ApiClient, UpdateManager. Tests never reference autoloads.
 
 ## Gotchas found
-* `resize()` on packed arrays does not zero memory in 4.3 → always `fill(0)` (caused non-deterministic mazes).
+* `resize()` on packed arrays does not zero memory (seen in 4.3) → always `fill(0)` (caused non-deterministic mazes).
 * A method named `randf` on a class is shadowed by the global `randf()` inside that class → `PlopRng.next_float`.
 * Generator spec v1 is frozen by tests; any behaviour change needs `GENERATOR_VERSION` bump.
-* `Node3D.get_global_transform_interpolated()` does not exist in 4.3.
+* `Node3D.get_global_transform_interpolated()` did not exist in 4.3 (added later), so the camera uses plain `global_position`.
 
 ## Known limitations / deviations
 * `narrow_frequency` only narrows corridors globally; `obstacle_density` is unused (no obstacles yet).

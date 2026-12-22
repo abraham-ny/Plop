@@ -1,11 +1,26 @@
 # Plop backend (Google Apps Script + Google Sheets)
 
-## Deploy
-1. Create a Google Sheet (any name). Extensions → Apps Script. Paste `Code.gs`.
-2. Run any function once (e.g. `doGet`) and grant permissions. Sheets (`Players`, `Challenges`, `Scores`,
-   `Telemetry`, `Progress`, `Attempts`, `Ops`) are created on first use.
-3. Deploy → New deployment → Web app. Execute as **Me**, access **Anyone**. Copy the `/exec` URL.
-4. Put the URL in `data/online.json` (`api_url`). No secret is stored in the client.
+## Deploy (about 10 minutes)
+1. Create a Google Sheet (any name). **Extensions → Apps Script**. Replace the default file with `Code.gs`.
+2. In the editor pick the function **`setup`** and press **Run**. Approve the permission prompt
+   ("Advanced → Go to project (unsafe)" is normal for your own script). This creates and formats the
+   `Players`, `Challenges`, `Scores`, `Telemetry`, `Progress`, `Attempts` and `Ops` sheets.
+3. **Deploy → New deployment → type: Web app**. *Execute as*: **Me**. *Who has access*: **Anyone**. Deploy and
+   copy the URL ending in `/exec`.
+4. Smoke-test from a terminal (a JSON object with `"ok":true` and a `challenge` is the success case):
+   `curl -L "<URL>?action=get_challenge&period=daily"`
+5. Put the URL in `data/online.json` as `api_url`, commit, and run the game. Open **Daily challenge**.
+   Check the `Challenges` sheet: exactly one row for today's date.
+
+### Updating the script later
+Edit `Code.gs`, then **Deploy → Manage deployments → pencil icon → Version: New version → Deploy**. The `/exec`
+URL stays the same. (Saving the editor alone does not change the live web app.)
+
+### Tests
+`node backend/apps_script/test/harness.js` runs `Code.gs` against in-memory mocks of the Google services
+(registration, shared challenges, score validation, rate limiting, de-duplication, ranking, tie-breaks).
+It does not prove Google's runtime behaves identically (quotas, latency, lock contention), so still do the smoke test.
+`--dump-configs <file>` writes the server's published configs; the Godot suite validates every one of them.
 
 ## API (v1, POST body = JSON as text/plain)
 `register`, `get_challenge{period}`, `start_attempt{challenge_id}`, `leaderboard{challenge_id,offset,limit}`,

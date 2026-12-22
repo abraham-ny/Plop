@@ -6,9 +6,18 @@ on:
   workflow_dispatch:
 
 env:
-  GODOT_VERSION: "4.3"
+  GODOT_VERSION: "4.7.2"
 
 jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Apps Script logic tests (mocked Google services)
+        run: node backend/apps_script/test/harness.js
+
   test:
     runs-on: ubuntu-latest
     steps:

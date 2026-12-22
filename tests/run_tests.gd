@@ -33,6 +33,7 @@ func _run() -> void:
 	test_outbox()
 	test_board_controller()
 	test_free_config()
+	test_server_configs()
 	await test_physics_roll_and_finish()
 	await test_physics_edge_fall()
 	await test_physics_hole_fall()
@@ -444,3 +445,25 @@ func test_physics_slippery() -> void:
 	var normal := await _coast_ratio(false)
 	var slip := await _coast_ratio(true)
 	check(slip > normal + 0.05, "slippery marble keeps more speed (%.2f vs %.2f)" % [slip, normal])
+
+## The Apps Script backend publishes canonical configs; the client must turn every one into a valid maze.
+## Fixture produced by: node backend/apps_script/test/harness.js --dump-configs tests/fixtures/server_configs.json
+func test_server_configs() -> void:
+	suite("server_configs")
+	var path := "res://tests/fixtures/server_configs.json"
+	check(FileAccess.file_exists(path), "fixture exists")
+	var items = JSON.parse_string(FileAccess.get_file_as_string(path))
+	check(items is Array and items.size() >= 100, "fixture has many configs")
+	var bad := 0
+	var fallbacks := 0
+	for it in items:
+		var cfg: Dictionary = it["configuration"]
+		var a := MazeGenerator.generate(cfg)
+		var b := MazeGenerator.generate(cfg.duplicate(true))
+		if a == null or not MazeValidator.validate(a).valid or a.signature() != b.signature():
+			bad += 1
+			printerr("   bad server config: ", it["id"])
+		elif a.attempt == 99:
+			fallbacks += 1
+	check(bad == 0, "all %d published configs generate valid, reproducible mazes" % items.size())
+	check(fallbacks == 0, "no published config needed the safety fallback (%d did)" % fallbacks)
