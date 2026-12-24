@@ -15,6 +15,7 @@ var _path_t := 0.0
 func _ready() -> void:
 	theme = UiKit.theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	UiKit.apply_safe_area(self)
 	_build_nav()
 	SaveManager.coins_changed.connect(func(c: int): coin_label.text = "%d coins" % c)
 	# The 3D background (mesh generation + first-run shader compilation) can take seconds: cover the
@@ -169,10 +170,17 @@ func _close_exit() -> void:
 	exit_overlay = null
 
 ## Esc: closes the topmost thing first (exit dialog, settings, side panel); on the bare menu it asks to exit.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:  # Android back button behaves like Esc
+		_handle_cancel()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel"):
 		return
 	get_viewport().set_input_as_handled()
+	_handle_cancel()
+
+func _handle_cancel() -> void:
 	if exit_overlay != null and is_instance_valid(exit_overlay):
 		_close_exit()
 	elif settings_root != null and is_instance_valid(settings_root):
@@ -181,7 +189,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif content != null and is_instance_valid(content):
 		content.queue_free()
 		content = null
-	elif not OS.has_feature("mobile"):
+	else:
 		_confirm_exit()
 
 # --- content panel ------------------------------------------------------------------------------

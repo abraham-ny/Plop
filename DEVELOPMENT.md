@@ -21,6 +21,7 @@ Screenshots without a GPU: `xvfb-run` + Mesa lavapipe, `--rendering-driver vulka
 | Geometry (carved + raised, holes, merged collision) | Implemented, tested + rendered |
 | Board weight (damped spring) / marble RigidBody3D / fall + finish | Implemented, physics-tested headless |
 | Wood + glass shaders | Compile and render under Mobile/lavapipe; look **not** judged on real GPU; swirl/galaxy/chrome/crystal not yet visually reviewed |
+| Android: touch tilt/stick, device-tilt schemes, back button, safe area, APK preset + CI | Logic unit-tested; **APK build and on-device behaviour unverified** (docs/ANDROID.md) |
 | Camera modes (incl. first-person board view), input schemes (mouse tilt / keyboard moves marble / keyboard tilts board), free play, loading overlays | Implemented; mouse/keyboard path run; gamepad, touch, accelerometer **untested on hardware** |
 | Audio | Procedural placeholders (synthesised), velocity-driven; **never listened to** — tune by ear |
 | Home, settings, marble editor, shop, achievements, level list, update dialog | Implemented; home + gameplay rendered; other panels not screenshot-verified |

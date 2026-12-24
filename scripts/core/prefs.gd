@@ -13,7 +13,7 @@ const DEFAULTS := {
 	"camera/rotation_sensitivity": 1.0,
 	"controls/mouse_sensitivity": 1.0, "controls/invert_x": false, "controls/invert_y": false,
 	"controls/scheme": 0, "controls/keyboard": true, "controls/gamepad": true, "controls/touch": true,
-	"controls/accelerometer": false, "controls/accel_sensitivity": 1.0, "controls/accel_smoothing": 0.6,
+	"controls/accel_range": 22.0, "controls/use_gyro": true, "controls/accel_sensitivity": 1.0, "controls/accel_smoothing": 0.6,
 	"controls/accel_invert_x": false, "controls/accel_invert_y": false,
 	"audio/master": 0.8, "audio/effects": 1.0, "audio/ui": 0.7, "audio/ambient": 0.6, "audio/music": 0.0,
 	"gameplay/max_tilt": 14.0, "gameplay/board_weight": 1.6, "gameplay/tilt_acceleration": 75.0,

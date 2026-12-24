@@ -46,6 +46,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_load_level()
+	if UiKit.is_touch():
+		DisplayServer.screen_set_keep_on(true)  # do not dim/lock the screen mid-maze
 	for i in 4:  # first rendered frames compile the shaders
 		await get_tree().process_frame
 	loader.finish()
@@ -65,7 +67,17 @@ func _load_level() -> void:
 	ready_flag = true
 	restart(true)
 
+func _notification(what: int) -> void:
+	if not ready_flag:
+		return
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:  # Android back button
+		toggle_pause()
+	elif what == NOTIFICATION_APPLICATION_PAUSED and not get_tree().paused:  # app sent to background
+		toggle_pause()
+
 func _exit_tree() -> void:
+	if UiKit.is_touch():
+		DisplayServer.screen_set_keep_on(false)
 	InputManager.enabled = false
 	InputManager.override_target = null
 	InputManager.mouse.release()
@@ -97,7 +109,7 @@ func _build_world() -> void:
 	add_child(marble)
 	var def := CosmeticsDB.marble_def(SaveManager.data["equipped"]["marble"], SaveManager.data["custom_marbles"])
 	marble.set_marble_material(CosmeticsDB.marble_material(def))
-	marble.set_slippery(InputManager.scheme == 1)
+	marble.set_slippery(InputManager.pushes_marble())
 	marble.impact.connect(func(s: float, k: String): AudioManager.play_impact(s, k, definition.maze_type == "carved"))
 
 	rig = CameraRig.new()
@@ -117,6 +129,7 @@ func _build_ui() -> void:
 	theme_root.theme = UiKit.theme()
 	theme_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(theme_root)
+	UiKit.apply_safe_area(theme_root)
 
 	level_label = UiKit.label(spec.get("label", ""), 18, UiKit.DIM)
 	level_label.position = Vector2(28, 22)
@@ -125,16 +138,27 @@ func _build_ui() -> void:
 	timer_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	timer_label.position = Vector2(-45, 18)
 	theme_root.add_child(timer_label)
-	var pause := UiKit.button("II", toggle_pause, 44)
+	var big := UiKit.is_touch()
+	var pause := UiKit.button("II", toggle_pause, 72 if big else 44)
 	pause.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	pause.position = Vector2(-72, 20)
+	pause.position = Vector2(-100 if big else -72, 20)
 	pause.modulate.a = 0.75
 	theme_root.add_child(pause)
+	if InputManager.uses_device_tilt():
+		var rc := UiKit.button("Recenter", func(): InputManager.recenter(), 130)
+		rc.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		rc.position = Vector2(28, -90)
+		rc.modulate.a = 0.8
+		theme_root.add_child(rc)
+	if InputManager.scheme == InputManager.SCHEME_MARBLE_KEYS and UiKit.is_touch():
+		var ov := TouchStickOverlay.new()
+		ov.set_anchors_preset(Control.PRESET_FULL_RECT)
+		theme_root.add_child(ov)
 	incl = Inclinometer.new()
 	incl.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	incl.position = Vector2(-75, -170)
 	theme_root.add_child(incl)
-	hint_label = UiKit.label(["Hold left mouse and move to tilt", "Arrow keys / WASD roll the marble - it keeps its momentum, brake by pushing the other way", "Arrow keys / WASD tilt the board"][clampi(InputManager.scheme, 0, 2)], 16, UiKit.DIM)
+	hint_label = UiKit.label(_hint_text(), 16, UiKit.DIM)
 	hint_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	hint_label.position = Vector2(-260, -200)
 	theme_root.add_child(hint_label)
@@ -146,6 +170,19 @@ func _build_ui() -> void:
 		timer_label.visible = false
 	if not SaveManager.data["sync"]["offline_notice_dismissed"] and not ApiClient.online and spec.get("mode") == "campaign" and int(spec.get("level", 1)) == 3:
 		pass  # offline notice lives on the home screen so it never interrupts play
+
+func _hint_text() -> String:
+	var touch := UiKit.is_touch()
+	match InputManager.scheme:
+		InputManager.SCHEME_MARBLE_KEYS:
+			return "Touch and drag anywhere to push the marble - it keeps its momentum" if touch else "Arrow keys / WASD roll the marble - it keeps its momentum, brake by pushing the other way"
+		InputManager.SCHEME_KEYS_BOARD:
+			return "Arrow keys / WASD tilt the board"
+		InputManager.SCHEME_TILT_BOARD:
+			return "Tilt your device to tilt the board (touch to override)" + ("" if InputManager.accel.has_sensor() else "  -  no motion sensor found")
+		InputManager.SCHEME_TILT_MARBLE:
+			return "Tilt your device to roll the marble" + ("" if InputManager.accel.has_sensor() else "  -  no motion sensor found")
+	return "Touch and drag to tilt the board" if touch else "Hold left mouse and move to tilt"
 
 func restart(initial: bool = false) -> void:
 	_close_overlay()
@@ -180,7 +217,7 @@ func _physics_process(delta: float) -> void:
 		if mv != Vector2.ZERO:
 			# the longer a key is held the harder it pushes (0.7x -> 1.7x over 1.2 s): it is easy to overshoot
 			_key_hold = minf(_key_hold + delta, 1.2)
-			var ramp := lerpf(0.7, 1.7, _key_hold / 1.2)
+			var ramp := lerpf(0.7, 1.7, _key_hold / 1.2) if InputManager.scheme == InputManager.SCHEME_MARBLE_KEYS else 1.0
 			marble.apply_key_push(InputManager.to_board_space(mv), float(Prefs.get_value("gameplay/marble_key_accel")) * ramp)
 		else:
 			_key_hold = 0.0
@@ -322,6 +359,10 @@ func toggle_pause() -> void:
 	var v := _panel("Paused", spec.get("label", ""))
 	v.add_child(UiKit.button("Resume", toggle_pause))
 	v.add_child(UiKit.button("Restart", func(): restart()))
+	if InputManager.uses_device_tilt():
+		v.add_child(UiKit.button("Recalibrate tilt", func():
+			InputManager.recenter()
+			toggle_pause()))
 	v.add_child(UiKit.button("Settings", func(): SettingsPanel.open(theme_root)))
 	v.add_child(UiKit.button("Main menu", Game.go_home))
 

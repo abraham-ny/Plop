@@ -7,6 +7,7 @@ func _ready() -> void:
 	var shot := ""
 	var frames := 90
 	var tilt: Variant = null
+	var inject := ""
 	var force_type := ""
 	for a in args:
 		if a.begins_with("--shot="): shot = a.substr(7)
@@ -15,6 +16,7 @@ func _ready() -> void:
 			var p := a.substr(7).split(",")
 			tilt = Vector2(float(p[0]), float(p[1]))
 		elif a.begins_with("--type="): force_type = a.substr(7)
+		elif a.begins_with("--inject="): inject = a.substr(9)
 		elif a.begins_with("--cam="): Prefs.set_value("camera/mode", int(a.substr(6)))
 		elif a.begins_with("--scheme="): Prefs.set_value("controls/scheme", int(a.substr(9)))
 	if "--debugger" in args:
@@ -28,12 +30,13 @@ func _ready() -> void:
 	else:
 		Game.go_home.call_deferred()
 	if shot != "":
-		_shoot(shot, frames, tilt)
+		_shoot(shot, frames, tilt, inject)
 
-func _shoot(path: String, frames: int, tilt: Variant) -> void:
+func _shoot(path: String, frames: int, tilt: Variant, inject: String = "") -> void:
 	var h := Node.new()
 	h.set_script(load("res://scripts/core/dev_shot.gd"))
 	h.path = path
 	h.frames = frames
 	h.tilt = tilt
+	h.inject = inject
 	get_tree().root.add_child.call_deferred(h)

@@ -17,7 +17,7 @@ changelog = [l.strip("-• \n") for l in open(changelog_file, encoding="utf-8") 
 manifest = {
     "latest_version": version, "minimum_supported_version": min_ver,
     "release_url": f"https://github.com/{repo}/releases/tag/{tag}",
-    "published": datetime.datetime.utcnow().isoformat() + "Z",
+    "published": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     "changelog": changelog, "downloads": downloads,
 }
 json.dump(manifest, open(os.path.join(art_dir, "version.json"), "w"), indent=2)

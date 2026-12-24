@@ -8,6 +8,30 @@ const PANEL := Color(0.08, 0.08, 0.09, 0.62)
 const LINE := Color(1, 1, 1, 0.14)
 const ACCENT := Color(0.86, 0.74, 0.55)
 
+## True on phones/tablets. PLOP_FORCE_TOUCH=1 forces the touch UI on desktop (testing, touch-screen PCs).
+static func is_touch() -> bool:
+	return OS.has_feature("mobile") or OS.get_environment("PLOP_FORCE_TOUCH") == "1"
+
+## Pads a full-screen Control by the display's safe area (notches, rounded corners, system bars).
+static func apply_safe_area(c: Control) -> void:
+	if not is_touch():
+		return
+	var safe := DisplayServer.get_display_safe_area()
+	var win_pos := DisplayServer.window_get_position()
+	var win := DisplayServer.window_get_size()
+	if safe.size.x <= 0 or win.x <= 0 or c.get_viewport() == null:
+		return
+	# insets of the safe area relative to the window (never negative: a window inside the safe area needs none)
+	var left := maxi(0, safe.position.x - win_pos.x)
+	var top := maxi(0, safe.position.y - win_pos.y)
+	var right := maxi(0, (win_pos.x + win.x) - safe.end.x)
+	var bottom := maxi(0, (win_pos.y + win.y) - safe.end.y)
+	var k: float = c.get_viewport().get_visible_rect().size.x / float(win.x)
+	c.offset_left = float(left) * k
+	c.offset_top = float(top) * k
+	c.offset_right = -float(right) * k
+	c.offset_bottom = -float(bottom) * k
+
 static func box(bg: Color, border: Color = LINE, radius: int = 6, pad: int = 12) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
@@ -24,7 +48,7 @@ static func box(bg: Color, border: Color = LINE, radius: int = 6, pad: int = 12)
 
 static func theme() -> Theme:
 	var t := Theme.new()
-	t.set_default_font_size(18)
+	t.set_default_font_size(22 if is_touch() else 18)
 	t.set_color("font_color", "Label", INK)
 	for st in ["Button", "OptionButton", "CheckBox"]:
 		t.set_color("font_color", st, INK)
@@ -65,7 +89,7 @@ static func label(text: String, size: int = 18, color: Color = INK) -> Label:
 static func button(text: String, cb: Callable, min_w: float = 0.0) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(min_w, 40)
+	b.custom_minimum_size = Vector2(min_w, 60 if is_touch() else 40)
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(func():
 		var am = Engine.get_main_loop().root.get_node_or_null("AudioManager")

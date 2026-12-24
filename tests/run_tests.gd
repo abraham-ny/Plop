@@ -34,6 +34,8 @@ func _run() -> void:
 	test_board_controller()
 	test_free_config()
 	test_server_configs()
+	test_touch_provider()
+	test_tilt_math()
 	await test_physics_roll_and_finish()
 	await test_physics_edge_fall()
 	await test_physics_hole_fall()
@@ -467,3 +469,93 @@ func test_server_configs() -> void:
 			fallbacks += 1
 	check(bad == 0, "all %d published configs generate valid, reproducible mazes" % items.size())
 	check(fallbacks == 0, "no published config needed the safety fallback (%d did)" % fallbacks)
+
+func _touch(index: int, pressed: bool, pos: Vector2) -> InputEventScreenTouch:
+	var e := InputEventScreenTouch.new()
+	e.index = index
+	e.pressed = pressed
+	e.position = pos
+	return e
+
+func _drag(index: int, pos: Vector2, rel: Vector2) -> InputEventScreenDrag:
+	var e := InputEventScreenDrag.new()
+	e.index = index
+	e.position = pos
+	e.relative = rel
+	return e
+
+func test_touch_provider() -> void:
+	suite("touch")
+	# tilt mode: relative drag moves the target, like the mouse
+	var t := TouchProvider.new()
+	t.handle_event(_touch(0, true, Vector2(300, 300)))
+	check(t.active, "first finger activates")
+	t.handle_event(_drag(0, Vector2(430, 300), Vector2(130, 0)))
+	var tgt := t.update(0.016, Vector2.ZERO)
+	check(absf(tgt.x - 0.5) < 0.01 and absf(tgt.y) < 0.01, "130px drag = half tilt (%.2f)" % tgt.x)
+	# a second finger must not steer
+	t.handle_event(_touch(1, true, Vector2(50, 50)))
+	t.handle_event(_drag(1, Vector2(500, 500), Vector2(450, 450)))
+	check(t.update(0.016, tgt) == tgt, "second finger ignored")
+	t.handle_event(_touch(1, false, Vector2(500, 500)))
+	check(t.active, "lifting the second finger does not release the first")
+	t.handle_event(_touch(0, false, Vector2(430, 300)))
+	check(not t.active, "lifting the steering finger releases")
+	# stick mode: floating stick
+	var s := TouchProvider.new()
+	s.stick_mode = true
+	check(s.stick_vector() == Vector2.ZERO, "no touch => no push")
+	s.handle_event(_touch(0, true, Vector2(200, 200)))
+	s.handle_event(_drag(0, Vector2(200 + TouchProvider.STICK_RADIUS * 3.0, 200), Vector2(330, 0)))
+	var v := s.stick_vector()
+	check(absf(v.x - 1.0) < 0.001 and v.length() <= 1.0001, "stick saturates at length 1 (%s)" % str(v))
+	s.handle_event(_drag(0, Vector2(205, 203), Vector2(-300, 0)))
+	check(s.stick_vector() == Vector2.ZERO, "small movements stay inside the dead zone")
+	s.handle_event(_drag(0, Vector2(200, 200 + TouchProvider.STICK_RADIUS * 0.5), Vector2(0, 55)))
+	check(absf(s.stick_vector().y - 0.5) < 0.01, "half deflection => half push")
+	s.handle_event(_touch(0, false, Vector2(200, 300)))
+	check(s.stick_vector() == Vector2.ZERO and not s.active, "release zeroes the stick")
+
+func test_tilt_math() -> void:
+	suite("device_tilt")
+	var G := AccelerometerProvider.G
+	var flat := AccelerometerProvider.accel_angles(Vector3(0, 0, G))
+	check(flat.length() < 0.001, "flat device => zero tilt")
+	var ten := deg_to_rad(10.0)
+	var right_down := AccelerometerProvider.accel_angles(Vector3(-G * sin(ten), 0, G * cos(ten)))
+	check(absf(right_down.x - ten) < 0.001 and absf(right_down.y) < 0.001, "right edge down => +x tilt")
+	var near_down := AccelerometerProvider.accel_angles(Vector3(0, G * sin(ten), G * cos(ten)))
+	check(absf(near_down.y - ten) < 0.001, "near edge down => +y tilt")
+	# fuse: with no gyro the estimate converges onto the accelerometer inclination
+	var est := Vector2.ZERO
+	var acc := Vector3(-G * sin(ten), 0, G * cos(ten))
+	for i in 400:
+		est = AccelerometerProvider.fuse(est, Vector3.ZERO, acc, 1.0 / 60.0, 0.03)
+	check(absf(est.x - ten) < 0.005, "accelerometer pulls the estimate to truth")
+	# a gyro that agrees with a real rotation tracks it closely between accel corrections
+	est = Vector2.ZERO
+	var truth := 0.0
+	var maxerr := 0.0
+	for i in 300:
+		var rate := 0.5 * cos(float(i) / 40.0)  # rad/s about the y axis
+		truth += rate / 60.0
+		var a := Vector3(-G * sin(truth), 0, G * cos(truth))
+		est = AccelerometerProvider.fuse(est, Vector3(0, rate, 0), a, 1.0 / 60.0, 0.03)
+		maxerr = maxf(maxerr, absf(est.x - truth))
+	check(maxerr < 0.02, "gyro+accel fusion tracks rotation (max err %.4f rad)" % maxerr)
+	# gyro sign self-check: an inverted gyro is detected from accumulated disagreement
+	for sign: float in [1.0, -1.0]:
+		var corr := 0.0
+		var motion := 0.0
+		var prev := 0.0
+		var th := 0.0
+		for i in 900:
+			var rate := 0.8 * sin(float(i) / 20.0)
+			th += rate / 60.0
+			var d := th - prev
+			prev = th
+			var step: float = rate * sign / 60.0     # what a (possibly inverted) gyro would report
+			corr += d * step
+			motion += absf(d)
+		check(AccelerometerProvider.decide_gyro_sign(corr, motion) == sign, "gyro sign %.0f detected" % sign)
+	check(AccelerometerProvider.decide_gyro_sign(0.5, 0.01) == 0.0, "no decision without enough motion")

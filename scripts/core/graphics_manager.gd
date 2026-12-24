@@ -13,6 +13,9 @@ const PRESETS := {
 
 func _ready() -> void:
 	fit_window_to_screen()
+	# First run on a phone/tablet: start from the Low preset so older devices stay smooth.
+	if UiKit.is_touch() and not (SaveManager.data["settings"] as Dictionary).has("graphics/preset"):
+		apply_preset("low")
 	apply_all()
 	Prefs.changed.connect(func(k: String):
 		if k.begins_with("graphics/"):
