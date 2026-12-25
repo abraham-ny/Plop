@@ -5,6 +5,7 @@ extends PanelContainer
 # [key, label, type, a, b, step]   types: bool | range | choice(a = options)
 const TABS := {
 	"Graphics": [
+		["interface/ui_scale", "Interface scale", "range", 0.7, 1.6, 0.05],
 		["graphics/preset", "Preset", "choice", ["low", "medium", "high", "ultra"]],
 		["graphics/msaa", "Anti-aliasing (MSAA)", "choice_idx", ["Off", "2x", "4x", "8x"]],
 		["graphics/shadows", "Shadow quality", "choice_idx", ["Off", "Low", "Medium", "High"]],
@@ -73,6 +74,8 @@ const TABS := {
 
 static func open(parent: Control) -> Control:
 	var panel := SettingsPanel.new()
+	var vs := parent.get_viewport().get_visible_rect().size  # never taller/wider than the (scaled) screen
+	panel.custom_minimum_size = Vector2(minf(620.0, vs.x * 0.92), minf(460.0, vs.y * 0.92))
 	var root := UiKit.center_overlay(parent, panel, 0.55)
 	root.process_mode = Node.PROCESS_MODE_ALWAYS
 	panel.root = root

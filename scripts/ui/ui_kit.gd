@@ -48,7 +48,7 @@ static func box(bg: Color, border: Color = LINE, radius: int = 6, pad: int = 12)
 
 static func theme() -> Theme:
 	var t := Theme.new()
-	t.set_default_font_size(22 if is_touch() else 18)
+	t.set_default_font_size(20 if is_touch() else 18)
 	t.set_color("font_color", "Label", INK)
 	for st in ["Button", "OptionButton", "CheckBox"]:
 		t.set_color("font_color", st, INK)
@@ -89,7 +89,7 @@ static func label(text: String, size: int = 18, color: Color = INK) -> Label:
 static func button(text: String, cb: Callable, min_w: float = 0.0) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(min_w, 60 if is_touch() else 40)
+	b.custom_minimum_size = Vector2(min_w, 52 if is_touch() else 40)
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(func():
 		var am = Engine.get_main_loop().root.get_node_or_null("AudioManager")

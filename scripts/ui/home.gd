@@ -33,6 +33,8 @@ func _ready() -> void:
 	loader.finish()
 	if "--open=free" in OS.get_cmdline_user_args():  # dev flag for screenshots
 		_free_play()
+	if "--open=settings" in OS.get_cmdline_user_args():
+		settings_root = SettingsPanel.open(self)
 	if "--open=exit" in OS.get_cmdline_user_args():
 		_confirm_exit()
 
@@ -92,19 +94,27 @@ func _process(delta: float) -> void:
 func _build_nav() -> void:
 	var pc := PanelContainer.new()
 	pc.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-	pc.custom_minimum_size = Vector2(300, 0)
+	pc.custom_minimum_size = Vector2(250 if UiKit.is_touch() else 300, 0)
 	pc.add_theme_stylebox_override("panel", UiKit.box(Color(0.06, 0.06, 0.07, 0.78), Color(1, 1, 1, 0.08), 0, 26))
 	add_child(pc)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2)
 	pc.add_child(v)
-	v.add_child(UiKit.label("Plop", 46))
+	var touch := UiKit.is_touch()
+	v.add_child(UiKit.label("Plop", 34 if touch else 46))
+	var career := ""
 	if Game.has_career():
-		v.add_child(UiKit.label("Level %d  ·  %d completed" % [Game.campaign_level(), int(SaveManager.data["progress"]["completed"])], 15, UiKit.DIM))
-	coin_label = UiKit.label("%d coins" % int(SaveManager.data["coins"]), 15, UiKit.ACCENT)
-	v.add_child(coin_label)
+		career = "Level %d  ·  %d completed  ·  " % [Game.campaign_level(), int(SaveManager.data["progress"]["completed"])]
+	if touch:  # compact header: the menu needs the vertical space on a phone
+		coin_label = UiKit.label(career + "%d coins" % int(SaveManager.data["coins"]), 14, UiKit.ACCENT)
+		v.add_child(coin_label)
+	else:
+		if career != "":
+			v.add_child(UiKit.label(career.trim_suffix("  ·  "), 15, UiKit.DIM))
+		coin_label = UiKit.label("%d coins" % int(SaveManager.data["coins"]), 15, UiKit.ACCENT)
+		v.add_child(coin_label)
 	var sp := Control.new()
-	sp.custom_minimum_size.y = 26
+	sp.custom_minimum_size.y = 6 if touch else 26
 	v.add_child(sp)
 	var items := []
 	if Game.has_career():
@@ -131,9 +141,13 @@ func _build_nav() -> void:
 	list.add_theme_constant_override("separation", 2)
 	scroll.add_child(list)
 	for it in items:
-		list.add_child(UiKit.flat_button(it[0], it[1]))
-	v.add_child(UiKit.label("v" + Game.VERSION, 13, UiKit.DIM))
-	if OS.has_feature("editor") or OS.is_debug_build():
+		var fb := UiKit.flat_button(it[0], it[1])
+		if touch:
+			fb.custom_minimum_size.y = 46
+		list.add_child(fb)
+	if not touch:
+		v.add_child(UiKit.label("v" + Game.VERSION, 13, UiKit.DIM))
+	if not touch and (OS.has_feature("editor") or OS.is_debug_build()):
 		v.add_child(UiKit.flat_button("Maze debugger", func(): get_tree().change_scene_to_file(Game.SCENE_DEBUGGER)))
 	if not OS.has_feature("mobile") and not OS.has_feature("web"):
 		v.add_child(UiKit.flat_button("Exit", _confirm_exit))
@@ -200,7 +214,7 @@ func _open_panel(title: String) -> VBoxContainer:
 	var pc := PanelContainer.new()
 	pc.add_theme_stylebox_override("panel", UiKit.box(Color(0.07, 0.07, 0.08, 0.95), UiKit.LINE, 8, 18))
 	pc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pc.offset_left = 340
+	pc.offset_left = 280 if UiKit.is_touch() else 340
 	pc.offset_right = -40
 	pc.offset_top = 40
 	pc.offset_bottom = -40

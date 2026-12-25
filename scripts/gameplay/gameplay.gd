@@ -52,6 +52,8 @@ func _ready() -> void:
 		await get_tree().process_frame
 	loader.finish()
 	InputManager.enabled = true
+	if "--open=pause" in OS.get_cmdline_user_args():  # dev flag for screenshots
+		toggle_pause()
 
 func _load_level() -> void:
 	spec = Game.pending
@@ -156,11 +158,15 @@ func _build_ui() -> void:
 		theme_root.add_child(ov)
 	incl = Inclinometer.new()
 	incl.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	incl.position = Vector2(-75, -170)
+	if big:
+		incl.custom_minimum_size = Vector2(112, 112)
+		incl.position = Vector2(-56, -122)
+	else:
+		incl.position = Vector2(-75, -170)
 	theme_root.add_child(incl)
 	hint_label = UiKit.label(_hint_text(), 16, UiKit.DIM)
 	hint_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	hint_label.position = Vector2(-260, -200)
+	hint_label.position = Vector2(-260, -150 if big else -200)
 	theme_root.add_child(hint_label)
 	debug_label = UiKit.label("", 14, Color(0.6, 1.0, 0.7))
 	debug_label.position = Vector2(28, 60)

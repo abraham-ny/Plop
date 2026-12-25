@@ -6,6 +6,9 @@ var tilt: Variant = null
 var inject := ""
 var _i := 0
 
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS  # keep working while a dialog pauses the tree
+
 func _process(_d: float) -> void:
 	_i += 1
 	if tilt != null and _i == 20:

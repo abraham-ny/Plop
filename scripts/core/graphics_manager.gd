@@ -13,13 +13,16 @@ const PRESETS := {
 
 func _ready() -> void:
 	fit_window_to_screen()
+	apply_ui_scale.call_deferred()  # the root window is still being set up during autoload _ready
 	# First run on a phone/tablet: start from the Low preset so older devices stay smooth.
 	if UiKit.is_touch() and not (SaveManager.data["settings"] as Dictionary).has("graphics/preset"):
 		apply_preset("low")
 	apply_all()
 	Prefs.changed.connect(func(k: String):
 		if k.begins_with("graphics/"):
-			apply_all())
+			apply_all()
+		if k == "*" or k == "interface/ui_scale" or k == "accessibility/large_ui":
+			apply_ui_scale())
 
 func apply_preset(name: String) -> void:
 	var p: Dictionary = PRESETS.get(name, PRESETS["medium"])
@@ -86,7 +89,7 @@ func configure_light(light: DirectionalLight3D) -> void:
 ## The project's default window (1280x720) can be larger than a small or scaled display, pushing the
 ## window edges (and buttons) off screen. Clamp to the usable desktop area and centre it.
 func fit_window_to_screen() -> void:
-	if OS.has_feature("mobile") or DisplayServer.get_name() == "headless":
+	if OS.has_feature("mobile") or OS.get_environment("PLOP_FORCE_DPI") != "" or DisplayServer.get_name() == "headless":
 		return
 	if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
 		return
@@ -104,3 +107,25 @@ func fit_window_to_screen() -> void:
 		fitted = Vector2i(w, int(float(w) * 9.0 / 16.0))
 	DisplayServer.window_set_size(fitted)
 	DisplayServer.window_set_position(usable.position + (usable.size - fitted) / 2)
+
+## UI is authored for a 1280x720 canvas. A phone has the same pixel count but a far higher density, so
+## text and buttons would be physically tiny ("desktop site on a phone"). On touch devices the content scale is
+## derived from the real screen density so one UI unit is about 0.9 dp (text ~18 dp, touch targets >= 48 dp).
+## PLOP_FORCE_DPI=420 simulates a phone's density when testing on a PC.
+func ui_scale_factor() -> float:
+	var f := 1.0
+	if UiKit.is_touch():
+		var forced := OS.get_environment("PLOP_FORCE_DPI")
+		var dpi: float = float(forced) if forced != "" else float(DisplayServer.screen_get_dpi())
+		var density: float = clampf(dpi / 160.0, 1.0, 4.5)
+		var s := DisplayServer.screen_get_size()
+		var height_dp: float = float(mini(s.x, s.y)) / density
+		var virtual_h: float = clampf(height_dp / 0.9, 380.0, 560.0)
+		f = 720.0 / virtual_h
+	f *= float(Prefs.get_value("interface/ui_scale"))
+	if bool(Prefs.get_value("accessibility/large_ui")):
+		f *= 1.2
+	return clampf(f, 0.6, 3.0)
+
+func apply_ui_scale() -> void:
+	get_window().content_scale_factor = ui_scale_factor()
