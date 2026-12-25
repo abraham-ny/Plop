@@ -18,7 +18,7 @@ itself at runtime (accelerometer z sign, gyro direction vs accelerometer motion)
 **This has not been tried on a real device yet** — see "Verification" below.
 
 ## Other mobile behaviour
-Landscape (sensor) only · Android Back = Esc (pause in a level, exit dialog on the menu) · app going to the
+Landscape only (both landscape directions) · Android Back = Esc (pause in a level, exit dialog on the menu) · app going to the
 background pauses the level · screen stays awake during play · safe-area (notch) aware · larger touch targets ·
 Low graphics preset on first run · `ETC2/ASTC` texture import enabled · Mobile renderer (Vulkan).
 
@@ -44,3 +44,9 @@ Package name: `io.github.abrahamny.plop` (change it in `export_presets.cfg` befo
   real sensor behaviour and axis directions, performance on phones, safe-area insets on a real notch.
 * First things to check on a device: (1) it launches in landscape; (2) one-finger drag tilts; (3) in the tilt
   schemes the board tilts the same way as the phone — if not, use the invert toggles and report it; (4) Back button.
+
+## Gotchas found on a real device
+* Godot keeps the motion sensors **off** unless `input_devices/sensors/enable_accelerometer` / `enable_gyroscope`
+  are on in the project settings (they are now); otherwise `Input.get_accelerometer()` is always zero.
+* `display/window/handheld/orientation`: 4 = sensor landscape. 6 = *any* orientation (this shipped by mistake and
+  made the game open in portrait). `tests/run_tests.gd` now guards both settings.

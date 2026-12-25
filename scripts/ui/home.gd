@@ -33,6 +33,8 @@ func _ready() -> void:
 	loader.finish()
 	if "--open=free" in OS.get_cmdline_user_args():  # dev flag for screenshots
 		_free_play()
+	if "--open=marbles" in OS.get_cmdline_user_args():
+		_marbles()
 	if "--open=settings" in OS.get_cmdline_user_args():
 		settings_root = SettingsPanel.open(self)
 	if "--open=exit" in OS.get_cmdline_user_args():
@@ -388,7 +390,9 @@ func _marbles() -> void:
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(split)
 	var preview := MarblePreview.new()
-	preview.custom_minimum_size = Vector2(340, 340)
+	preview.custom_minimum_size = Vector2(300, 300) if UiKit.is_touch() else Vector2(340, 340)
+	preview.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	preview.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	split.add_child(preview)
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -427,7 +431,9 @@ func _marble_editor(def: Dictionary) -> void:
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(split)
 	var preview := MarblePreview.new()
-	preview.custom_minimum_size = Vector2(340, 340)
+	preview.custom_minimum_size = Vector2(300, 300) if UiKit.is_touch() else Vector2(340, 340)
+	preview.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	preview.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	split.add_child(preview)
 	var form := GridContainer.new()
 	form.columns = 2

@@ -185,9 +185,9 @@ func _hint_text() -> String:
 		InputManager.SCHEME_KEYS_BOARD:
 			return "Arrow keys / WASD tilt the board"
 		InputManager.SCHEME_TILT_BOARD:
-			return "Tilt your device to tilt the board (touch to override)" + ("" if InputManager.accel.has_sensor() else "  -  no motion sensor found")
+			return "Tilt your device to tilt the board (touch to override)"
 		InputManager.SCHEME_TILT_MARBLE:
-			return "Tilt your device to roll the marble" + ("" if InputManager.accel.has_sensor() else "  -  no motion sensor found")
+			return "Tilt your device to roll the marble"
 	return "Touch and drag to tilt the board" if touch else "Hold left mouse and move to tilt"
 
 func restart(initial: bool = false) -> void:
@@ -288,9 +288,19 @@ func _complete() -> void:
 		AudioManager.play_event("complete")
 		_show_complete(res))
 
+var _sensor_wait := 0.0
+
 func _process(delta: float) -> void:
 	if not ready_flag:
 		return
+	# Sensors deliver their first sample some time after start-up, so only complain after a grace period.
+	if InputManager.uses_device_tilt() and hint_label.visible and _sensor_wait >= 0.0:
+		_sensor_wait += delta
+		if InputManager.accel.has_sensor():
+			_sensor_wait = -1.0
+		elif _sensor_wait > 2.0:
+			hint_label.text += "  -  no motion sensor data (check Settings > Controls)"
+			_sensor_wait = -1.0
 	timer_label.text = TimeFormat.format_clock(elapsed_ms)
 	var tilt := controller.current_tilt()
 	incl.set_state(tilt, _danger())

@@ -34,6 +34,7 @@ func _run() -> void:
 	test_board_controller()
 	test_free_config()
 	test_server_configs()
+	test_project_settings()
 	test_touch_provider()
 	test_tilt_math()
 	await test_physics_roll_and_finish()
@@ -559,3 +560,12 @@ func test_tilt_math() -> void:
 			motion += absf(d)
 		check(AccelerometerProvider.decide_gyro_sign(corr, motion) == sign, "gyro sign %.0f detected" % sign)
 	check(AccelerometerProvider.decide_gyro_sign(0.5, 0.01) == 0.0, "no decision without enough motion")
+
+## Regression guards for two Android bugs: sensors are OFF by default in Godot, and orientation 6 means
+## "any orientation" (landscape-only is SENSOR_LANDSCAPE).
+func test_project_settings() -> void:
+	suite("project_settings")
+	check(ProjectSettings.get_setting("input_devices/sensors/enable_accelerometer", false) == true, "accelerometer enabled (else device tilt never works)")
+	check(ProjectSettings.get_setting("input_devices/sensors/enable_gyroscope", false) == true, "gyroscope enabled")
+	check(int(ProjectSettings.get_setting("display/window/handheld/orientation", -1)) == DisplayServer.SCREEN_SENSOR_LANDSCAPE, "orientation is sensor-landscape")
+	check(ProjectSettings.get_setting("application/config/quit_on_go_back", true) == false, "Android back button does not quit")

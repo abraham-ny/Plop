@@ -37,7 +37,7 @@ UpdateManager="*res://scripts/updates/update_manager.gd"
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
-window/handheld/orientation=6
+window/handheld/orientation=4
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
@@ -51,3 +51,8 @@ common/physics_interpolation=true
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=2
 environment/defaults/default_clear_color=Color(0.16, 0.16, 0.17, 1)
+
+[input_devices]
+
+sensors/enable_accelerometer=true
+sensors/enable_gyroscope=true
