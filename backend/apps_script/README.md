@@ -12,6 +12,12 @@
 5. Put the URL in `data/online.json` as `api_url`, commit, and run the game. Open **Daily challenge**.
    Check the `Challenges` sheet: exactly one row for today's date.
 
+### Current deployment
+The game ships pointing at this deployment (`data/online.json` → `api_url`):
+`https://script.google.com/macros/s/AKfycbxsBuCMBnrv-OHH2iDBP30zMVFw1nqRECZWLrHt9EjZbIPLq17rP1tvY27imGu0VXyZ/exec`
+Smoke test: `curl -L "https://script.google.com/macros/s/AKfycbxsBuCMBnrv-OHH2iDBP30zMVFw1nqRECZWLrHt9EjZbIPLq17rP1tvY27imGu0VXyZ/exec?action=get_challenge&period=daily"` should return `{"ok":true,"challenge":{...}}`.
+If you ever create a *new* deployment (rather than a new version of this one) the URL changes and must be updated there.
+
 ### Updating the script later
 Edit `Code.gs`, then **Deploy → Manage deployments → pencil icon → Version: New version → Deploy**. The `/exec`
 URL stays the same. (Saving the editor alone does not change the live web app.)
