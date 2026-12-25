@@ -109,12 +109,29 @@ jobs:
           fi
       - name: Android SDK packages
         run: |
-          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          # Find (or install) the SDK and sdkmanager: the runner image does not put sdkmanager on PATH.
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          [ -d "$ANDROID_HOME" ] || export ANDROID_HOME="$HOME/android-sdk"
+          mkdir -p "$ANDROID_HOME"
+          sudo chown -R "$(id -u):$(id -g)" "$ANDROID_HOME" 2>/dev/null || true
+          SDKM="$(command -v sdkmanager || true)"
+          [ -n "$SDKM" ] || SDKM="$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -r | head -1 || true)"
+          if [ -z "$SDKM" ]; then
+            echo "sdkmanager not found; installing the Android command-line tools"
+            curl -sL -o clt.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            rm -rf "$ANDROID_HOME/cmdline-tools/latest" clt-tmp
+            unzip -q clt.zip -d clt-tmp
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            mv clt-tmp/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+            SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          fi
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses > /dev/null || true
+          echo "Using $SDKM (SDK at $ANDROID_HOME)"
+          yes | "$SDKM" --sdk_root="$ANDROID_HOME" --licenses > /dev/null || true
           # Godot checks for specific build-tools/platform versions; install the current candidates.
-          sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "cmdline-tools;latest" \
+          "$SDKM" --sdk_root="$ANDROID_HOME" "platform-tools" "cmdline-tools;latest" \
             "build-tools;35.0.1" "platforms;android-35" "build-tools;36.0.0" "platforms;android-36"
+          ls "$ANDROID_HOME" "$ANDROID_HOME/build-tools"
       - name: Stamp version
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
